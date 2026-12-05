@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en" data-world="bauhaus">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRISM//BOOTH — Kinetic Studio &amp; Darkroom Photobooth</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Studio Strobe Flash -->
+  <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
+
+  <!-- Camera Aperture Iris Transition -->
+  <div id="iris-stage" class="iris-stage is-closed" aria-hidden="true">
+    <div class="iris-ring">
+      <span class="iris-mark">PRISM//BOOTH</span>
+    </div>
+  </div>
+
+  <div class="studio-shell">
+    <!-- Top Studio Console Header -->
+    <header class="console-header">
+      <div class="brand-cluster">
+        <a href="#bauhaus" class="prism-logo" id="brand-logo">
+          <span class="prism-cube" aria-hidden="true">◆</span>
+          <span class="prism-word">PRISM</span><span class="prism-slash">//BOOTH</span>
+        </a>
+        <div class="studio-tag" id="world-tagline">Bauhaus Hardware Lab</div>
+        <span class="reel-badge" id="session-counter">REEL #001</span>
+      </div>
+
+      <nav class="header-tools" aria-label="Studio utilities">
+        <button type="button" class="tool-pill" id="btn-sound" aria-pressed="true" title="Toggle shutter &amp; beep audio">
+          <span id="sound-icon">🔊</span>
+          <span class="tool-label">Audio On</span>
+        </button>
+        <button type="button" class="tool-pill" id="btn-how" title="Studio guide">
+          <span>?</span>
+          <span class="tool-label">Guide</span>
+        </button>
+        <button type="button" class="tool-icon" id="btn-settings" aria-label="Studio settings" title="Event &amp; Studio Settings">
+          ⚙
+        </button>
+        <button type="button" class="tool-icon" id="btn-fullscreen" aria-label="Toggle fullscreen" title="Fullscreen">
+          ⛶
+        </button>
+      </nav>
+    </header>
+
+    <!-- Studio Worlds Strip -->
+    <section class="worlds-bar" aria-label="Studio aesthetic worlds">
+      <div class="worlds-track" id="world-pills" role="tablist"></div>
+    </section>
+
+    <!-- 3-Zone Studio Desk -->
+    <main class="studio-desk">
+      <!-- LEFT RAIL: Film Stock, Optics & Layout Controls -->
+      <aside class="desk-rail" aria-label="Film and print configuration">
+        <div class="module-card">
+          <div class="module-head">
+            <span class="module-code">MOD 01</span>
+            <h2 class="module-title">Film Emulsion</h2>
+          </div>
+          <div class="film-matrix" id="film-grid" role="radiogroup" aria-label="Film stocks"></div>
+
+          <div class="optics-toggles">
+            <label class="switch-chip" title="Add analog silver grain">
+              <input type="checkbox" id="toggle-grain" checked />
+              <span>Grain</span>
+            </label>
+            <label class="switch-chip" title="Add warm edge light leak">
+              <input type="checkbox" id="toggle-leak" />
+              <span>Light Leak</span>
+            </label>
+            <label class="switch-chip" title="Show rule-of-thirds grid in viewfinder">
+              <input type="checkbox" id="toggle-grid" checked />
+              <span>3×3 Grid</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="module-card">
+          <div class="module-head">
+            <span class="module-code">MOD 02</span>
+            <h2 class="module-title">Format &amp; Frame</h2>
+          </div>
+
+          <div class="layout-segmented" id="layout-pills" role="radiogroup" aria-label="Print layout"></div>
+
+          <div class="frame-selector">
+            <button type="button" class="nav-square-btn" id="btn-strip-prev" aria-label="Previous frame style">‹</button>
+            <div class="frame-readout">
+              <div class="frame-name" id="strip-style-name">Bauhaus Colorblock</div>
+              <div class="frame-desc" id="strip-style-desc">Cobalt &amp; tangerine Swiss grid</div>
+            </div>
+            <button type="button" class="nav-square-btn" id="btn-strip-next" aria-label="Next frame style">›</button>
+          </div>
+
+          <div class="rail-actions">
+            <button type="button" class="ghost-btn" id="btn-edit-event">Event Title &amp; Date →</button>
+            <button type="button" class="ghost-btn accent-outline" id="btn-custom-colors" hidden>Custom Palette →</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER STAGE: Optical Viewfinder & Mechanical Shutter Dock -->
+      <section class="desk-stage" aria-label="Optical viewfinder and shutter release">
+        <div class="camera-chassis">
+          <!-- Top Chassis Telemetry -->
+          <div class="chassis-bar">
+            <div class="status-cluster">
+              <span class="rec-led" id="status-led"></span>
+              <span class="status-copy" id="status-text">STANDBY · READY TO SHOOT</span>
+            </div>
+            <div class="chassis-meta">
+              <span class="event-pill" id="plaque-sub">Party Time</span>
+              <button type="button" class="micro-btn" id="btn-mirror" title="Mirror viewfinder (M)">
+                ⇄ <span id="mirror-label">Mirror</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Optical Viewfinder Monitor -->
+          <div class="optical-bezel">
+            <div class="optical-screen" id="viewfinder-screen">
+              <video id="camera-video" autoplay playsinline muted></video>
+              <canvas id="virtual-camera-canvas" class="virtual-cam-canvas" width="960" height="720"></canvas>
+
+              <!-- Filter / Scanline / Light Leak FX -->
+              <div class="vf-fx-layer" id="vf-fx-layer" aria-hidden="true"></div>
+              <div class="vf-leak-layer" id="vf-leak-layer" hidden aria-hidden="true"></div>
+
+              <!-- Rule of Thirds & Crop Marks -->
+              <div class="vf-grid-overlay" id="vf-grid-overlay" aria-hidden="true">
+                <span class="crop-tl"></span><span class="crop-tr"></span>
+                <span class="crop-bl"></span><span class="crop-br"></span>
+              </div>
+
+              <!-- Viewfinder HUD -->
+              <div class="vf-hud">
+                <span class="hud-chip" id="vf-rec">● LIVE</span>
+                <span class="hud-chip" id="vf-film-badge">COLOR</span>
+              </div>
+
+              <!-- Countdown HUD -->
+              <div class="countdown-overlay" id="countdown-overlay" hidden>
+                <div class="countdown-dial">
+                  <span class="countdown-num" id="countdown-num">3</span>
+                </div>
+                <div class="countdown-pose" id="countdown-pose">FRAME 1 / 4</div>
+              </div>
+
+              <!-- Camera Permission / Source Picker Overlay -->
+              <div class="camera-fallback" id="camera-fallback">
+                <div class="fallback-emblem">◎</div>
+                <h1 class="fallback-title">Step into the Prism Studio</h1>
+                <p class="fallback-copy">
+                  Connect your webcam, pose with our animated Virtual Studio models, or import photos from your device.
+                </p>
+                <div class="fallback-actions">
+                  <button type="button" class="shutter-pill-btn" id="btn-enable-camera">Enable Webcam</button>
+                  <button type="button" class="outline-pill-btn" id="btn-virtual-studio">Launch Virtual Studio</button>
+                  <label class="outline-pill-btn upload-btn">
+                    Import Photos
+                    <input type="file" id="input-upload-photos" accept="image/*" multiple hidden />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Contact Strip Progress Row -->
+          <div class="contact-strip" id="filmstrip-frames"></div>
+
+          <!-- Mechanical Shutter Release Dock -->
+          <div class="shutter-dock">
+            <div class="dock-left">
+              <button type="button" class="micro-link" id="btn-switch-virtual">Use Virtual Studio</button>
+              <span class="sep">/</span>
+              <label class="micro-link upload-inline">
+                Import files
+                <input type="file" id="input-upload-inline" accept="image/*" multiple hidden />
+              </label>
+              <div class="auto-wipe-badge" id="auto-wipe-pill" hidden>
+                Auto-wipe <span id="wipe-countdown">02:00</span>
+              </div>
+            </div>
+
+            <div class="shutter-center">
+              <button
+                type="button"
+                class="hardware-shutter"
+                id="btn-shutter-release"
+                aria-label="Press shutter release or press Space to capture sequence"
+              >
+                <span class="shutter-ring">
+                  <span class="shutter-core">●</span>
+                </span>
+                <span class="shutter-text">SHUTTER</span>
+              </button>
+            </div>
+
+            <div class="dock-right">
+              <button type="button" class="micro-btn" id="btn-instant-snap" title="Take 1 instant frame immediately">
+                ⚡ Quick 1-Shot
+              </button>
+              <span class="shortcut-hint">or press <kbd>Space</kbd></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT RAIL: Always-Live Print Proofing Wall / Post-Capture Darkroom -->
+      <aside class="desk-proof" aria-label="Live print proof and darkroom studio">
+        <div class="proof-card">
+          <div class="proof-head">
+            <div>
+              <span class="module-code" id="proof-mode-code">LIVE PROOF</span>
+              <h2 class="module-title" id="proof-mode-title">Print Sheet</h2>
+            </div>
+            <div class="proof-head-actions">
+              <button type="button" class="micro-btn" id="btn-enlarge-strip" title="Open full-size proof">
+                ⤢ Zoom
+              </button>
+              <button type="button" class="micro-btn" id="btn-new-session" hidden title="Discard and shoot again">
+                ↺ Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Proof / Final Print Canvas -->
+          <div class="proof-stage" id="print-paper-wrap">
+            <canvas id="live-proof-canvas" class="proof-canvas"></canvas>
+            <div class="doodle-hint" id="doodle-hint" hidden>Drag on the print to draw freehand!</div>
+          </div>
+
+          <!-- Pre-Capture Proof Hint -->
+          <div class="proof-pre-note" id="proof-pre-note">
+            Live preview updates as you switch film, format, and frame styles. Press <strong>SHUTTER</strong> to lock frames onto paper.
+          </div>
+
+          <!-- Post-Capture Darkroom & Decorating Tools (revealed after capture) -->
+          <div class="darkroom-tools" id="darkroom-tools" hidden>
+            <div class="tool-section">
+              <div class="tool-label">Retake a single frame</div>
+              <div class="retake-chips" id="retake-chips"></div>
+            </div>
+
+            <div class="tool-section">
+              <div class="tool-label">Stamp stickers or doodle on print</div>
+              <div class="sticker-grid" id="sticker-palette"></div>
+              <div class="sticker-bar">
+                <button type="button" class="micro-btn" id="btn-undo-sticker">Undo</button>
+                <button type="button" class="micro-btn" id="btn-clear-stickers">Clear</button>
+                <button type="button" class="micro-btn" id="btn-toggle-doodle" aria-pressed="false">✎ Doodle</button>
+              </div>
+            </div>
+
+            <div class="export-stack">
+              <button type="button" class="shutter-pill-btn full-w" id="btn-download-png">
+                ⬇ Download Print (PNG)
+              </button>
+              <div class="export-split">
+                <button type="button" class="outline-pill-btn" id="btn-download-gif">🎞 Animated GIF</button>
+                <button type="button" class="outline-pill-btn" id="btn-share-print">📤 Share</button>
+              </div>
+              <button type="button" class="wipe-btn full-w" id="btn-done-wipe">
+                Done &amp; Wipe Session ✓
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Studio Footer -->
+    <footer class="studio-footer">
+      <p class="privacy-copy">
+        <strong>Local Darkroom Guarantee:</strong> Zero accounts, zero cloud uploads. Everything renders inside your browser and wipes clean on exit.
+      </p>
+      <div class="footer-nav">
+        <button type="button" class="footer-btn" id="btn-footer-how">How it works</button>
+        <button type="button" class="footer-btn" id="btn-footer-privacy">Privacy</button>
+        <button type="button" class="footer-btn" id="btn-footer-shortcuts">Shortcuts</button>
+        <button type="button" class="footer-btn" id="btn-footer-iris">Trigger Iris</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Enlarged Proof Modal -->
+  <div class="modal-backdrop" id="modal-preview" hidden>
+    <div class="modal-card modal-preview-card" role="dialog" aria-modal="true" aria-labelledby="modal-preview-title">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modal-preview-title">Full-Scale Proof</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-preview" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-preview-body">
+        <button type="button" class="nav-square-btn" id="modal-strip-prev" aria-label="Previous style">‹</button>
+        <canvas id="modal-strip-canvas" width="320" height="620"></canvas>
+        <button type="button" class="nav-square-btn" id="modal-strip-next" aria-label="Next style">›</button>
+      </div>
+      <div class="modal-preview-meta">
+        <span id="modal-strip-counter">1 of 9</span> — <strong id="modal-strip-name">Bauhaus Colorblock</strong>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="outline-pill-btn" data-close-modal="modal-preview">Close</button>
+        <button type="button" class="shutter-pill-btn" id="btn-use-this-strip">Use this frame</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Custom Studio Modal -->
+  <div class="modal-backdrop" id="modal-settings" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modal-settings-title">Studio &amp; Event Settings</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-settings" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body settings-form">
+        <div class="form-row">
+          <label for="setting-event-name">Print Title / Event Name</label>
+          <input type="text" id="setting-event-name" maxlength="32" placeholder="Party Time" />
+        </div>
+        <div class="form-row">
+          <label for="setting-event-sub">Subtitle / Date / Location</label>
+          <input type="text" id="setting-event-sub" maxlength="42" placeholder="Nov 28, 2026" />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="setting-countdown">Countdown (seconds)</label>
+            <input type="number" id="setting-countdown" min="1" max="10" value="3" />
+          </div>
+          <div class="form-row">
+            <label for="setting-camera">Camera Input</label>
+            <select id="setting-camera">
+              <option value="default">Default Webcam</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="custom-colors-panel">
+          <div class="custom-panel-heading">Custom Studio Colors (Active in Custom World &amp; Palette Frame)</div>
+          <div class="color-pickers-grid">
+            <label class="color-field">
+              <span>Studio Backdrop</span>
+              <input type="color" id="color-backdrop" value="#eef1ff" />
+            </label>
+            <label class="color-field">
+              <span>Shutter Accent</span>
+              <input type="color" id="color-accent" value="#ff4d1c" />
+            </label>
+            <label class="color-field">
+              <span>Print Paper</span>
+              <input type="color" id="color-strip" value="#ffffff" />
+            </label>
+            <label class="color-field">
+              <span>Print Ink</span>
+              <input type="color" id="color-ink" value="#141416" />
+            </label>
+          </div>
+        </div>
+
+        <div class="checkbox-stack">
+          <label class="check-row">
+            <input type="checkbox" id="setting-mirror" checked />
+            <span>Mirror webcam &amp; selfie captures</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="setting-flash" checked />
+            <span>Trigger studio screen strobe on shutter</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="setting-host-autosave" />
+            <span>Kiosk keepsake: auto-download every completed PNG</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="setting-auto-wipe" checked />
+            <span>Privacy timer: auto-wipe photos after 2 minutes idle</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="outline-pill-btn" id="btn-reset-settings">Reset defaults</button>
+        <button type="button" class="shutter-pill-btn" data-close-modal="modal-settings">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Modal -->
+  <div class="modal-backdrop" id="modal-info" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-info-title">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modal-info-title">Guide</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-info" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body info-content" id="modal-info-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="shutter-pill-btn" data-close-modal="modal-info">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Save / Long-Press Print Modal -->
+  <div class="modal-backdrop" id="modal-save-print" hidden>
+    <div class="modal-card modal-save-card" role="dialog" aria-modal="true" aria-labelledby="modal-save-title">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modal-save-title">Save Your Print</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-save-print" aria-label="Close">✕</button>
+      </div>
+      <p class="save-modal-hint" id="save-modal-hint">
+        Tap <strong>Share / Save to Photos</strong> or press and hold the image below to save it to your device.
+      </p>
+      <div class="save-preview-wrap">
+        <img id="save-preview-img" alt="Final photobooth print" />
+      </div>
+      <div class="modal-foot save-modal-foot">
+        <a class="outline-pill-btn" id="save-direct-link" download="prism-booth.png">Download File</a>
+        <button type="button" class="shutter-pill-btn" id="btn-modal-share">Share / Save to Photos</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/themes.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/gif.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
