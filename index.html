@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Great+Vibes&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Pacifico&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Shrikhand&family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css" />
@@ -88,19 +88,135 @@
         <div class="module-card">
           <div class="module-head">
             <span class="module-code">MOD 02</span>
-            <h2 class="module-title">Format &amp; Frame</h2>
+            <h2 class="module-title">Photostrip Template</h2>
           </div>
 
-          <div class="layout-segmented" id="layout-pills" role="radiogroup" aria-label="Print layout"></div>
+          <div class="template-tabs" id="template-tabs" role="radiogroup" aria-label="Photostrip templates">
+            <button type="button" class="tpl-tab is-active" data-template="y2k-sticker">Y2K Sticker</button>
+            <button type="button" class="tpl-tab" data-template="vintage-cinema">Cinema Ticket</button>
+            <button type="button" class="tpl-tab" data-template="archive-ticket">Archive Stamp</button>
+            <button type="button" class="tpl-tab" data-template="classic">Classic</button>
+          </div>
 
-          <div class="frame-selector">
-            <button type="button" class="nav-square-btn" id="btn-strip-prev" aria-label="Previous frame style">‹</button>
-            <div class="frame-readout">
-              <div class="frame-name" id="strip-style-name">Bauhaus Colorblock</div>
-              <div class="frame-desc" id="strip-style-desc">Cobalt &amp; tangerine Swiss grid</div>
+          <!-- Print Layout Toggle: Single 2x6 vs Dual 4x6 -->
+          <div class="print-mode-row" id="print-mode-row">
+            <button type="button" class="mode-chip is-active" data-print-mode="single">Single 2×6</button>
+            <button type="button" class="mode-chip" data-print-mode="dual">Dual 4×6 Print</button>
+          </div>
+
+          <!-- Template-specific Preset Swatches & Colors -->
+          <div class="tpl-presets-wrap" id="tpl-presets-wrap">
+            <div class="mini-label">Theme &amp; Background</div>
+            <div class="preset-swatches" id="tpl-preset-swatches"></div>
+            <div class="mini-color-row">
+              <label class="mini-color" title="Background Color">
+                <span>Bg</span>
+                <input type="color" id="tpl-color-bg" value="#ff8fb3" />
+              </label>
+              <label class="mini-color" title="Frame Border Color">
+                <span>Border</span>
+                <input type="color" id="tpl-color-border" value="#ffffff" />
+              </label>
+              <label class="mini-color" title="Text Color">
+                <span>Text</span>
+                <input type="color" id="tpl-color-text" value="#ffffff" />
+              </label>
             </div>
-            <button type="button" class="nav-square-btn" id="btn-strip-next" aria-label="Next frame style">›</button>
           </div>
+
+          <!-- Sticker Toggles (Y2K Sticker Strip) -->
+          <div class="tpl-stickers-wrap" id="tpl-stickers-wrap">
+            <div class="mini-label">Edge Stickers</div>
+            <div class="sticker-toggle-grid" id="tpl-sticker-toggles"></div>
+          </div>
+
+          <!-- Classic Format & Frame (shown when Classic is selected) -->
+          <div id="classic-format-controls" hidden>
+            <div class="layout-segmented" id="layout-pills" role="radiogroup" aria-label="Print layout"></div>
+            <div class="frame-selector">
+              <button type="button" class="nav-square-btn" id="btn-strip-prev" aria-label="Previous frame style">‹</button>
+              <div class="frame-readout">
+                <div class="frame-name" id="strip-style-name">Bauhaus Colorblock</div>
+                <div class="frame-desc" id="strip-style-desc">Cobalt &amp; tangerine Swiss grid</div>
+              </div>
+              <button type="button" class="nav-square-btn" id="btn-strip-next" aria-label="Next frame style">›</button>
+            </div>
+          </div>
+
+          <!-- Live Text & Typography Editor -->
+          <details class="text-editor-accordion" open>
+            <summary class="accordion-sum">Live Text &amp; Typography</summary>
+            <div class="text-editor-body">
+              <div class="editor-field" data-slot-for="y2k-sticker vintage-cinema archive-ticket">
+                <label for="tpl-title">Main Title</label>
+                <input type="text" id="tpl-title" maxlength="28" value="Good Vibes" />
+              </div>
+              <div class="editor-field" data-slot-for="archive-ticket">
+                <label for="tpl-script-overlay">Script Overlay</label>
+                <input type="text" id="tpl-script-overlay" maxlength="24" value="archive" />
+              </div>
+              <div class="editor-field" data-slot-for="y2k-sticker">
+                <label for="tpl-bubble-tag">Top Bubble Tag</label>
+                <input type="text" id="tpl-bubble-tag" maxlength="16" value="HEY BOO" />
+              </div>
+              <div class="editor-field-row" data-slot-for="vintage-cinema">
+                <div class="editor-field">
+                  <label for="tpl-date">Date</label>
+                  <input type="text" id="tpl-date" maxlength="22" value="Sunday, May 26th" />
+                </div>
+                <div class="editor-field">
+                  <label for="tpl-time">Time</label>
+                  <input type="text" id="tpl-time" maxlength="10" value="20.00" />
+                </div>
+              </div>
+              <div class="editor-field-row" data-slot-for="vintage-cinema">
+                <div class="editor-field">
+                  <label for="tpl-row">Row</label>
+                  <input type="text" id="tpl-row" maxlength="6" value="02" />
+                </div>
+                <div class="editor-field">
+                  <label for="tpl-seat">Seat / Code</label>
+                  <input type="text" id="tpl-seat" maxlength="10" value="SGM 66" />
+                </div>
+              </div>
+              <div class="editor-field" data-slot-for="archive-ticket">
+                <label for="tpl-admission">Admission No.</label>
+                <input type="text" id="tpl-admission" maxlength="34" value="ADMISSION NO. 0134 5732 8891" />
+              </div>
+              <div class="editor-field" data-slot-for="vintage-cinema">
+                <label for="tpl-tagline">Divider Tagline</label>
+                <input type="text" id="tpl-tagline" maxlength="44" value="ENJOY YOUR MOMENT ★ ENJOY YOUR MOMENT" />
+              </div>
+              <div class="editor-field-row" data-slot-for="vintage-cinema archive-ticket">
+                <div class="editor-field">
+                  <label for="tpl-brand">Footer Brand</label>
+                  <input type="text" id="tpl-brand" maxlength="20" value="SURAWA" />
+                </div>
+                <div class="editor-field" data-slot-for="vintage-cinema">
+                  <label for="tpl-subbrand">Sub-label</label>
+                  <input type="text" id="tpl-subbrand" maxlength="20" value="photobox" />
+                </div>
+              </div>
+
+              <div class="editor-field">
+                <label for="tpl-font">Font Family</label>
+                <select id="tpl-font">
+                  <option value="'Shrikhand', cursive">Shrikhand (Retro Display)</option>
+                  <option value="'Fraunces', serif">Fraunces (Bold Vintage Serif)</option>
+                  <option value="'Playfair Display', serif">Playfair Display (Classic Serif)</option>
+                  <option value="'Great Vibes', cursive">Great Vibes (Flowing Script)</option>
+                  <option value="'Pacifico', cursive">Pacifico (Brush Script)</option>
+                  <option value="'Space Grotesk', sans-serif">Space Grotesk (Modern Sans)</option>
+                </select>
+              </div>
+
+              <div class="style-toggles-row">
+                <label class="switch-chip"><input type="checkbox" id="tpl-fx-bold" checked /><span>Bold</span></label>
+                <label class="switch-chip"><input type="checkbox" id="tpl-fx-outline" checked /><span>Outline</span></label>
+                <label class="switch-chip"><input type="checkbox" id="tpl-fx-curved" checked /><span>Curved</span></label>
+              </div>
+            </div>
+          </details>
 
           <div class="rail-actions">
             <button type="button" class="ghost-btn" id="btn-edit-event">Event Title &amp; Date →</button>
@@ -264,7 +380,7 @@
 
             <div class="export-stack">
               <button type="button" class="shutter-pill-btn full-w" id="btn-download-png">
-                ⬇ Download Print (PNG)
+                ⬇ Download Photostrip (300 DPI PNG)
               </button>
               <div class="export-split">
                 <button type="button" class="outline-pill-btn" id="btn-download-gif">🎞 Animated GIF</button>
@@ -432,6 +548,7 @@
   <script src="js/themes.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/gif.js"></script>
+  <script src="js/templates.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/app.js"></script>
 </body>

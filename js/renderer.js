@@ -261,6 +261,98 @@ window.BoothRenderer = (function () {
         ctx.arc(width, y, 8, 0, Math.PI * 2);
         ctx.fill();
       }
+    } else if (stripStyle.pattern === "filigree") {
+      ctx.save();
+      ctx.strokeStyle = stripStyle.accentA || "#d4af37";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(24, 24, width - 48, height - 48);
+      ctx.fillStyle = stripStyle.accentA || "#d4af37";
+      const corners = [
+        [24, 24],
+        [width - 24, 24],
+        [24, height - 24],
+        [width - 24, height - 24],
+      ];
+      for (const [cx, cy] of corners) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 8);
+        ctx.lineTo(cx + 8, cy);
+        ctx.lineTo(cx, cy + 8);
+        ctx.lineTo(cx - 8, cy);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (stripStyle.pattern === "dots") {
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      for (let y = 18; y < height; y += 34) {
+        const offset = ((Math.floor(y / 34) % 2) * 17);
+        for (let x = 18 + offset; x < width; x += 34) {
+          ctx.beginPath();
+          ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    } else if (stripStyle.pattern === "stripes") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 214, 224, 0.14)";
+      ctx.lineWidth = 6;
+      for (let d = -height; d < width + height; d += 26) {
+        ctx.beginPath();
+        ctx.moveTo(d, 0);
+        ctx.lineTo(d + height, height);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (stripStyle.pattern === "stars") {
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      const step = 42;
+      for (let y = 26; y < height - 16; y += step) {
+        for (let x = 22; x < width - 16; x += step) {
+          const jitterX = ((x * 7 + y * 13) % 17) - 8;
+          const jitterY = ((x * 11 + y * 5) % 17) - 8;
+          const sx = x + jitterX;
+          const sy = y + jitterY;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - 6);
+          ctx.quadraticCurveTo(sx, sy, sx + 6, sy);
+          ctx.quadraticCurveTo(sx, sy, sx, sy + 6);
+          ctx.quadraticCurveTo(sx, sy, sx - 6, sy);
+          ctx.quadraticCurveTo(sx, sy, sx, sy - 6);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    } else if (stripStyle.pattern === "ribbon") {
+      ctx.save();
+      ctx.fillStyle = stripStyle.accentA || "#d4af37";
+      ctx.fillRect(14, 14, width - 28, 12);
+      ctx.fillRect(14, height - 26, width - 28, 12);
+      ctx.strokeStyle = "rgba(246, 242, 233, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(24, 34, width - 48, height - 68);
+      ctx.restore();
+    } else if (stripStyle.pattern === "gingham") {
+      ctx.save();
+      const size = 28;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.32)";
+      for (let x = 0; x < width; x += size * 2) {
+        ctx.fillRect(x, 0, size, height);
+      }
+      for (let y = 0; y < height; y += size * 2) {
+        ctx.fillRect(0, y, width, size);
+      }
+      ctx.restore();
+    } else if (stripStyle.pattern === "stitch") {
+      ctx.save();
+      ctx.strokeStyle = stripStyle.accentB || "#e6dcc3";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([10, 8]);
+      ctx.strokeRect(24, 24, width - 48, height - 48);
+      ctx.restore();
     }
 
     ctx.strokeStyle = colors.border;

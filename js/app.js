@@ -7,6 +7,7 @@
   const AudioFX = window.BoothAudio;
   const Renderer = window.BoothRenderer;
   const GifEncoder = window.BoothGif;
+  const Templates = window.BoothTemplates;
 
   const STORAGE_KEY = "prism_booth_settings_v2";
 
@@ -46,6 +47,39 @@
     wipeInterval: null,
     virtualAnimId: null,
     virtualPoseSeed: 0,
+    template: {
+      templateId: "y2k-sticker",
+      printMode: "single",
+      presetId: "pink-gingham",
+      bgColor: "#ff9ebb",
+      borderColor: "#ffffff",
+      textColor: "#ffffff",
+      stickers: {
+        sparkles: true,
+        smiley: true,
+        vinyl: true,
+        lightning: true,
+        daisy: true,
+        mushroom: true,
+        bubble: true,
+        heart: true,
+      },
+      title: "Good Vibes",
+      scriptOverlay: "archive",
+      bubbleTag: "HEY BOO",
+      date: "Sunday, May 26th",
+      time: "20.00",
+      row: "02",
+      seat: "SGM 66",
+      admission: "ADMISSION NO. 0134 5732 8891",
+      tagline: "ENJOY YOUR MOMENT ★ ENJOY YOUR MOMENT",
+      brand: "SURAWA",
+      subbrand: "photobox",
+      fontFamily: "'Shrikhand', cursive",
+      fxBold: true,
+      fxOutline: true,
+      fxCurved: true,
+    },
   };
 
   const el = {
@@ -84,6 +118,31 @@
     stripStyleName: document.getElementById("strip-style-name"),
     stripStyleDesc: document.getElementById("strip-style-desc"),
     btnCustomColors: document.getElementById("btn-custom-colors"),
+    templateTabs: document.getElementById("template-tabs"),
+    printModeRow: document.getElementById("print-mode-row"),
+    tplPresetsWrap: document.getElementById("tpl-presets-wrap"),
+    tplPresetSwatches: document.getElementById("tpl-preset-swatches"),
+    tplColorBg: document.getElementById("tpl-color-bg"),
+    tplColorBorder: document.getElementById("tpl-color-border"),
+    tplColorText: document.getElementById("tpl-color-text"),
+    tplStickersWrap: document.getElementById("tpl-stickers-wrap"),
+    tplStickerToggles: document.getElementById("tpl-sticker-toggles"),
+    classicFormatControls: document.getElementById("classic-format-controls"),
+    tplTitle: document.getElementById("tpl-title"),
+    tplScriptOverlay: document.getElementById("tpl-script-overlay"),
+    tplBubbleTag: document.getElementById("tpl-bubble-tag"),
+    tplDate: document.getElementById("tpl-date"),
+    tplTime: document.getElementById("tpl-time"),
+    tplRow: document.getElementById("tpl-row"),
+    tplSeat: document.getElementById("tpl-seat"),
+    tplAdmission: document.getElementById("tpl-admission"),
+    tplTagline: document.getElementById("tpl-tagline"),
+    tplBrand: document.getElementById("tpl-brand"),
+    tplSubbrand: document.getElementById("tpl-subbrand"),
+    tplFont: document.getElementById("tpl-font"),
+    tplFxBold: document.getElementById("tpl-fx-bold"),
+    tplFxOutline: document.getElementById("tpl-fx-outline"),
+    tplFxCurved: document.getElementById("tpl-fx-curved"),
     btnShutter: document.getElementById("btn-shutter-release"),
     btnInstantSnap: document.getElementById("btn-instant-snap"),
 
@@ -307,13 +366,61 @@
     el.mirrorLabel.textContent = state.mirror ? "Mirrored" : "Normal";
   }
 
+  function getActiveShotCount() {
+    const tpl = state.template.templateId;
+    if (tpl === "archive-ticket") return 3;
+    if (tpl === "y2k-sticker" || tpl === "vintage-cinema") return 4;
+    return getLayout(state.layoutId).shots;
+  }
+
+  function loadSingleFileIntoSlot(file, slotIndex) {
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = 960;
+        c.height = 720;
+        const ctx = c.getContext("2d");
+        const srcRatio = img.width / img.height;
+        const dstRatio = c.width / c.height;
+        let dw, dh, ox, oy;
+        if (srcRatio > dstRatio) {
+          dh = c.height;
+          dw = dh * srcRatio;
+          ox = (c.width - dw) / 2;
+          oy = 0;
+        } else {
+          dw = c.width;
+          dh = dw / srcRatio;
+          ox = 0;
+          oy = (c.height - dh) / 2;
+        }
+        ctx.drawImage(img, ox, oy, dw, dh);
+        state.photos[slotIndex] = c;
+        renderFilmstripTray();
+        renderProofWall();
+        const total = getActiveShotCount();
+        const filled = state.photos.filter(Boolean).length;
+        if (filled >= total && !isDarkroomOpen()) {
+          enterDarkroomMode();
+        }
+        showToast(`Photo loaded into slot #0${slotIndex + 1}`);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
   function renderFilmstripTray() {
-    const layout = getLayout(state.layoutId);
+    const shots = getActiveShotCount();
     el.filmstripFrames.innerHTML = "";
-    el.filmstripFrames.style.gridTemplateColumns = `repeat(${layout.shots}, 1fr)`;
-    for (let i = 0; i < layout.shots; i++) {
+    el.filmstripFrames.style.gridTemplateColumns = `repeat(${shots}, 1fr)`;
+    for (let i = 0; i < shots; i++) {
       const slot = document.createElement("div");
       slot.className = "film-slot" + (state.photos[i] ? " is-filled" : "");
+      slot.title = `Click or drop image to fill slot #0${i + 1}`;
       if (state.photos[i]) {
         const img = document.createElement("img");
         img.src = state.photos[i].toDataURL("image/jpeg", 0.72);
@@ -326,6 +433,30 @@
       } else {
         slot.textContent = `0${i + 1}`;
       }
+
+      slot.addEventListener("click", () => {
+        const picker = document.createElement("input");
+        picker.type = "file";
+        picker.accept = "image/*";
+        picker.onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (f) loadSingleFileIntoSlot(f, i);
+        };
+        picker.click();
+      });
+
+      slot.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        slot.classList.add("is-drop-hover");
+      });
+      slot.addEventListener("dragleave", () => slot.classList.remove("is-drop-hover"));
+      slot.addEventListener("drop", (e) => {
+        e.preventDefault();
+        slot.classList.remove("is-drop-hover");
+        const f = e.dataTransfer?.files?.[0];
+        if (f) loadSingleFileIntoSlot(f, i);
+      });
+
       el.filmstripFrames.appendChild(slot);
     }
   }
@@ -336,7 +467,32 @@
     return null;
   }
 
+  function buildTemplateRenderOptions(scale) {
+    return {
+      ...state.template,
+      filmStock: getFilm(state.filmId),
+      useGrain: state.grain,
+      useLeak: state.leak,
+      photos: state.photos,
+      fallbackSource: isDarkroomOpen() ? null : getActiveSourceElement(),
+      stickersOverlay: state.stickers,
+      doodles: state.doodles,
+      scale,
+    };
+  }
+
   function renderProofWall() {
+    const tplId = state.template.templateId;
+    if (tplId !== "classic" && Templates) {
+      Templates.renderTemplate(el.liveProofCanvas, buildTemplateRenderOptions(0.34));
+      if (!el.modalPreview.hidden) {
+        Templates.renderTemplate(el.modalStripCanvas, buildTemplateRenderOptions(0.3));
+        el.modalStripCounter.textContent = "300 DPI";
+        el.modalStripName.textContent = tplId.toUpperCase();
+      }
+      return;
+    }
+
     const stripStyle = STRIP_STYLES[state.stripIndex] || STRIP_STYLES[0];
     el.stripStyleName.textContent = stripStyle.name;
     el.stripStyleDesc.textContent = stripStyle.desc;
@@ -548,8 +704,7 @@
     const files = Array.from(fileList || []).filter((f) => f.type.startsWith("image/"));
     if (!files.length) return;
 
-    const layout = getLayout(state.layoutId);
-    const maxNeeded = layout.shots;
+    const maxNeeded = getActiveShotCount();
     const loaded = [];
     let remaining = Math.min(files.length, maxNeeded);
 
@@ -677,9 +832,8 @@
     el.btnShutter.disabled = true;
     el.btnInstantSnap.disabled = true;
 
-    const layout = getLayout(state.layoutId);
-    const totalShots = quickSingle ? 1 : layout.shots;
-    if (quickSingle && state.layoutId !== "instant1") {
+    const totalShots = quickSingle ? 1 : getActiveShotCount();
+    if (quickSingle && state.template.templateId === "classic" && state.layoutId !== "instant1") {
       state.layoutId = "instant1";
       renderLayoutPills();
     }
@@ -845,6 +999,13 @@
 
   function buildFullResExportCanvas() {
     const out = document.createElement("canvas");
+    if (state.template.templateId !== "classic" && Templates) {
+      Templates.renderTemplate(out, {
+        ...buildTemplateRenderOptions(1),
+        fallbackSource: null,
+      });
+      return out;
+    }
     const stripStyle = STRIP_STYLES[state.stripIndex] || STRIP_STYLES[0];
     Renderer.renderPrint(out, {
       layoutId: state.layoutId,
@@ -1116,6 +1277,192 @@
     openModal(el.modalInfo);
   }
 
+  function applyTemplateDefaults(tplId) {
+    state.template.templateId = tplId;
+    if (tplId === "y2k-sticker") {
+      state.template.printMode = "single";
+      state.template.presetId = "pink-gingham";
+      state.template.bgColor = "#ff9ebb";
+      state.template.borderColor = "#ffffff";
+      state.template.textColor = "#ffffff";
+      state.template.title = "Good Vibes";
+      state.template.fontFamily = "'Shrikhand', cursive";
+      state.template.fxBold = true;
+      state.template.fxOutline = true;
+      state.template.fxCurved = true;
+    } else if (tplId === "vintage-cinema") {
+      state.template.presetId = "navy-cinema";
+      state.template.bgColor = "#254673";
+      state.template.borderColor = "#fcf6ea";
+      state.template.textColor = "#7a2323";
+      state.template.title = "Movie Love";
+      state.template.brand = "SURAWA";
+      state.template.subbrand = "photobox";
+      state.template.fontFamily = "'Shrikhand', cursive";
+      state.template.fxBold = true;
+      state.template.fxOutline = false;
+      state.template.fxCurved = true;
+    } else if (tplId === "archive-ticket") {
+      state.template.presetId = "forest-archive";
+      state.template.bgColor = "#396148";
+      state.template.borderColor = "#f5f2dc";
+      state.template.textColor = "#f4b6c8";
+      state.template.title = "TICKET";
+      state.template.scriptOverlay = "archive";
+      state.template.brand = "OURstudio";
+      state.template.fontFamily = "'Fraunces', serif";
+      state.template.fxBold = true;
+      state.template.fxOutline = false;
+      state.template.fxCurved = false;
+    }
+    syncTemplateEditorUI();
+    renderFilmstripTray();
+    renderProofWall();
+  }
+
+  function syncTemplateEditorUI() {
+    const t = state.template;
+    const isClassic = t.templateId === "classic";
+
+    el.templateTabs.querySelectorAll(".tpl-tab").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.template === t.templateId);
+    });
+
+    el.printModeRow.hidden = isClassic || t.templateId === "y2k-sticker";
+    el.printModeRow.querySelectorAll(".mode-chip").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.printMode === t.printMode);
+    });
+
+    el.tplPresetsWrap.hidden = isClassic;
+    el.tplStickersWrap.hidden = t.templateId !== "y2k-sticker";
+    el.classicFormatControls.hidden = !isClassic;
+
+    document.querySelectorAll("[data-slot-for]").forEach((node) => {
+      const allowed = node.getAttribute("data-slot-for").split(" ");
+      node.hidden = isClassic || !allowed.includes(t.templateId);
+    });
+
+    const textAccordion = document.querySelector(".text-editor-accordion");
+    if (textAccordion) textAccordion.hidden = isClassic;
+
+    // Preset swatches
+    if (!isClassic && Templates) {
+      const presets = Templates.getPresetsForTemplate(t.templateId);
+      el.tplPresetSwatches.innerHTML = "";
+      presets.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset-swatch-btn" + (t.presetId === p.id ? " is-active" : "");
+        const swA = p.swatchA || p.bg;
+        const swB = p.swatchB || p.border || p.bg;
+        btn.innerHTML = `<span class="preset-dot" style="background:linear-gradient(135deg,${swA} 50%,${swB} 50%)"></span><span>${p.name}</span>`;
+        btn.addEventListener("click", () => {
+          t.presetId = p.id;
+          t.bgColor = p.bg;
+          if (p.border) t.borderColor = p.border;
+          if (p.text) t.textColor = p.text;
+          syncTemplateEditorUI();
+          renderProofWall();
+        });
+        el.tplPresetSwatches.appendChild(btn);
+      });
+
+      // Sticker toggles
+      el.tplStickerToggles.innerHTML = "";
+      Templates.STICKER_LIST.forEach((st) => {
+        const lbl = document.createElement("label");
+        lbl.className = "sticker-toggle-chip";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = Boolean(t.stickers[st.id]);
+        cb.addEventListener("change", () => {
+          t.stickers[st.id] = cb.checked;
+          renderProofWall();
+        });
+        const sp = document.createElement("span");
+        sp.textContent = st.label;
+        lbl.appendChild(cb);
+        lbl.appendChild(sp);
+        el.tplStickerToggles.appendChild(lbl);
+      });
+    }
+
+    el.tplColorBg.value = t.bgColor;
+    el.tplColorBorder.value = t.borderColor;
+    el.tplColorText.value = t.textColor;
+    el.tplTitle.value = t.title;
+    el.tplScriptOverlay.value = t.scriptOverlay;
+    el.tplBubbleTag.value = t.bubbleTag;
+    el.tplDate.value = t.date;
+    el.tplTime.value = t.time;
+    el.tplRow.value = t.row;
+    el.tplSeat.value = t.seat;
+    el.tplAdmission.value = t.admission;
+    el.tplTagline.value = t.tagline;
+    el.tplBrand.value = t.brand;
+    el.tplSubbrand.value = t.subbrand;
+    el.tplFont.value = t.fontFamily;
+    el.tplFxBold.checked = t.fxBold;
+    el.tplFxOutline.checked = t.fxOutline;
+    el.tplFxCurved.checked = t.fxCurved;
+  }
+
+  function bindTemplateEvents() {
+    el.templateTabs.querySelectorAll(".tpl-tab").forEach((btn) => {
+      btn.addEventListener("click", () => applyTemplateDefaults(btn.dataset.template));
+    });
+
+    el.printModeRow.querySelectorAll(".mode-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.template.printMode = btn.dataset.printMode;
+        syncTemplateEditorUI();
+        renderProofWall();
+      });
+    });
+
+    const bindTplColor = (input, key) => {
+      input.addEventListener("input", () => {
+        state.template[key] = input.value;
+        renderProofWall();
+      });
+    };
+    bindTplColor(el.tplColorBg, "bgColor");
+    bindTplColor(el.tplColorBorder, "borderColor");
+    bindTplColor(el.tplColorText, "textColor");
+
+    const bindTplInput = (input, key) => {
+      input.addEventListener("input", () => {
+        state.template[key] = input.value;
+        renderProofWall();
+      });
+    };
+    bindTplInput(el.tplTitle, "title");
+    bindTplInput(el.tplScriptOverlay, "scriptOverlay");
+    bindTplInput(el.tplBubbleTag, "bubbleTag");
+    bindTplInput(el.tplDate, "date");
+    bindTplInput(el.tplTime, "time");
+    bindTplInput(el.tplRow, "row");
+    bindTplInput(el.tplSeat, "seat");
+    bindTplInput(el.tplAdmission, "admission");
+    bindTplInput(el.tplTagline, "tagline");
+    bindTplInput(el.tplBrand, "brand");
+    bindTplInput(el.tplSubbrand, "subbrand");
+
+    el.tplFont.addEventListener("change", () => {
+      state.template.fontFamily = el.tplFont.value;
+      renderProofWall();
+    });
+    const bindTplCheck = (input, key) => {
+      input.addEventListener("change", () => {
+        state.template[key] = input.checked;
+        renderProofWall();
+      });
+    };
+    bindTplCheck(el.tplFxBold, "fxBold");
+    bindTplCheck(el.tplFxOutline, "fxOutline");
+    bindTplCheck(el.tplFxCurved, "fxCurved");
+  }
+
   function bindEvents() {
     el.btnSound.addEventListener("click", () => {
       const next = !AudioFX.isMuted();
@@ -1375,7 +1722,13 @@
     const startWorld = WORLDS.some((w) => w.id === initialHash) ? initialHash : "bauhaus";
 
     bindEvents();
+    bindTemplateEvents();
+    syncTemplateEditorUI();
     selectWorld(startWorld, true);
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => renderProofWall());
+    }
 
     requestAnimationFrame(() => {
       setTimeout(() => {
