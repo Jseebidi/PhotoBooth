@@ -95,6 +95,12 @@
             <button type="button" class="tpl-tab is-active" data-template="y2k-sticker">Y2K Sticker</button>
             <button type="button" class="tpl-tab" data-template="vintage-cinema">Cinema Ticket</button>
             <button type="button" class="tpl-tab" data-template="archive-ticket">Archive Stamp</button>
+            <button type="button" class="tpl-tab" data-template="receipt-note">Receipt Note</button>
+            <button type="button" class="tpl-tab" data-template="black-film">35mm Film</button>
+            <button type="button" class="tpl-tab" data-template="korean-4cut">Korean 4-Cut</button>
+            <button type="button" class="tpl-tab" data-template="y2k-chrome">Y2K Chrome</button>
+            <button type="button" class="tpl-tab" data-template="boarding-pass">Boarding Pass</button>
+            <button type="button" class="tpl-tab" data-template="holiday-lights">Fairy Lights</button>
             <button type="button" class="tpl-tab" data-template="classic">Classic</button>
           </div>
 
@@ -147,54 +153,54 @@
           <details class="text-editor-accordion" open>
             <summary class="accordion-sum">Live Text &amp; Typography</summary>
             <div class="text-editor-body">
-              <div class="editor-field" data-slot-for="y2k-sticker vintage-cinema archive-ticket">
-                <label for="tpl-title">Main Title</label>
-                <input type="text" id="tpl-title" maxlength="28" value="Good Vibes" />
+              <div class="editor-field" data-slot-for="y2k-sticker vintage-cinema archive-ticket receipt-note black-film korean-4cut y2k-chrome boarding-pass holiday-lights">
+                <label for="tpl-title">Main Title (optional)</label>
+                <input type="text" id="tpl-title" maxlength="28" placeholder="Leave blank for clean strip" />
               </div>
               <div class="editor-field" data-slot-for="archive-ticket">
                 <label for="tpl-script-overlay">Script Overlay</label>
-                <input type="text" id="tpl-script-overlay" maxlength="24" value="archive" />
+                <input type="text" id="tpl-script-overlay" maxlength="24" placeholder="Optional script word" />
               </div>
               <div class="editor-field" data-slot-for="y2k-sticker">
                 <label for="tpl-bubble-tag">Top Bubble Tag</label>
-                <input type="text" id="tpl-bubble-tag" maxlength="16" value="HEY BOO" />
+                <input type="text" id="tpl-bubble-tag" maxlength="16" placeholder="Optional tag" />
               </div>
-              <div class="editor-field-row" data-slot-for="vintage-cinema">
+              <div class="editor-field-row" data-slot-for="vintage-cinema receipt-note boarding-pass">
                 <div class="editor-field">
                   <label for="tpl-date">Date</label>
-                  <input type="text" id="tpl-date" maxlength="22" value="Sunday, May 26th" />
+                  <input type="text" id="tpl-date" maxlength="22" placeholder="Optional date" />
                 </div>
                 <div class="editor-field">
-                  <label for="tpl-time">Time</label>
-                  <input type="text" id="tpl-time" maxlength="10" value="20.00" />
+                  <label for="tpl-time">Time / Gate</label>
+                  <input type="text" id="tpl-time" maxlength="10" placeholder="Optional" />
                 </div>
               </div>
-              <div class="editor-field-row" data-slot-for="vintage-cinema">
+              <div class="editor-field-row" data-slot-for="vintage-cinema boarding-pass">
                 <div class="editor-field">
-                  <label for="tpl-row">Row</label>
-                  <input type="text" id="tpl-row" maxlength="6" value="02" />
+                  <label for="tpl-row">Row / From</label>
+                  <input type="text" id="tpl-row" maxlength="6" placeholder="—" />
                 </div>
                 <div class="editor-field">
-                  <label for="tpl-seat">Seat / Code</label>
-                  <input type="text" id="tpl-seat" maxlength="10" value="SGM 66" />
+                  <label for="tpl-seat">Seat / To</label>
+                  <input type="text" id="tpl-seat" maxlength="10" placeholder="—" />
                 </div>
               </div>
-              <div class="editor-field" data-slot-for="archive-ticket">
-                <label for="tpl-admission">Admission No.</label>
-                <input type="text" id="tpl-admission" maxlength="34" value="ADMISSION NO. 0134 5732 8891" />
+              <div class="editor-field" data-slot-for="archive-ticket receipt-note boarding-pass">
+                <label for="tpl-admission">Serial / Note</label>
+                <input type="text" id="tpl-admission" maxlength="34" placeholder="Optional serial or note" />
               </div>
               <div class="editor-field" data-slot-for="vintage-cinema">
                 <label for="tpl-tagline">Divider Tagline</label>
-                <input type="text" id="tpl-tagline" maxlength="44" value="ENJOY YOUR MOMENT ★ ENJOY YOUR MOMENT" />
+                <input type="text" id="tpl-tagline" maxlength="44" placeholder="Optional divider line" />
               </div>
-              <div class="editor-field-row" data-slot-for="vintage-cinema archive-ticket">
+              <div class="editor-field-row" data-slot-for="vintage-cinema archive-ticket receipt-note black-film korean-4cut y2k-chrome boarding-pass holiday-lights">
                 <div class="editor-field">
                   <label for="tpl-brand">Footer Brand</label>
-                  <input type="text" id="tpl-brand" maxlength="20" value="SURAWA" />
+                  <input type="text" id="tpl-brand" maxlength="20" placeholder="Optional" />
                 </div>
                 <div class="editor-field" data-slot-for="vintage-cinema">
                   <label for="tpl-subbrand">Sub-label</label>
-                  <input type="text" id="tpl-subbrand" maxlength="20" value="photobox" />
+                  <input type="text" id="tpl-subbrand" maxlength="20" placeholder="Optional" />
                 </div>
               </div>
 
@@ -207,6 +213,7 @@
                   <option value="'Great Vibes', cursive">Great Vibes (Flowing Script)</option>
                   <option value="'Pacifico', cursive">Pacifico (Brush Script)</option>
                   <option value="'Space Grotesk', sans-serif">Space Grotesk (Modern Sans)</option>
+                  <option value="'JetBrains Mono', monospace">JetBrains Mono (Receipt Mono)</option>
                 </select>
               </div>
 

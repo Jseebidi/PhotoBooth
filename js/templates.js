@@ -28,6 +28,49 @@ window.BoothTemplates = (function () {
     { id: "plum-archive", name: "Plum Wine", bg: "#4b1f38", border: "#f5f2dc", text: "#f8c8dc" },
   ];
 
+  const RECEIPT_PRESETS = [
+    { id: "thermal-white", name: "Thermal Paper", bg: "#f9f8f3", border: "#ffffff", text: "#1c1c1e" },
+    { id: "receipt-cream", name: "Warm Cream", bg: "#f4ebd8", border: "#fffdf7", text: "#2e241b" },
+    { id: "receipt-mint", name: "Mint Slip", bg: "#e4f2eb", border: "#ffffff", text: "#193326" },
+    { id: "receipt-noir", name: "Dark Receipt", bg: "#18191d", border: "#25272d", text: "#f2efe6" },
+  ];
+
+  const FILM_PRESETS = [
+    { id: "black-film", name: "Black Film", bg: "#111214", border: "#f2efe6", text: "#f6b93b" },
+    { id: "warm-sepia", name: "Warm Sepia", bg: "#2b1d14", border: "#ebd9be", text: "#f0c987" },
+    { id: "cyanotype", name: "Cyanotype", bg: "#112f54", border: "#d6e8f8", text: "#ffffff" },
+    { id: "scene-slate", name: "Scene Slate", bg: "#1e2024", border: "#e2e4e9", text: "#ffffff" },
+  ];
+
+  const KOREAN_PRESETS = [
+    { id: "bubble-pink", name: "Bubble Pink", bg: "#ffd6e4", border: "#ffffff", text: "#d13f6e" },
+    { id: "soft-lilac", name: "Soft Lilac", bg: "#e5daf7", border: "#ffffff", text: "#5c438a" },
+    { id: "sky-pastel", name: "Sky Pastel", bg: "#d4ebff", border: "#ffffff", text: "#2c5f94" },
+    { id: "butter-cream", name: "Butter Cream", bg: "#fff3c4", border: "#ffffff", text: "#8a6814" },
+    { id: "sage-mist", name: "Sage Mist", bg: "#dceadd", border: "#ffffff", text: "#365c3b" },
+  ];
+
+  const CHROME_PRESETS = [
+    { id: "ice-chrome", name: "Ice Chrome", bg: "#e1e9f2", border: "#ffffff", text: "#2c3d59" },
+    { id: "pink-chrome", name: "Pink Chrome", bg: "#f7dce8", border: "#ffffff", text: "#7a2c50" },
+    { id: "cyber-plum", name: "Neon Plum", bg: "#261233", border: "#ff4db8", text: "#ffe6f5" },
+    { id: "acid-silver", name: "Acid Silver", bg: "#17181c", border: "#c7d1db", text: "#d9e8ff" },
+  ];
+
+  const BOARDING_PRESETS = [
+    { id: "denim-pass", name: "Denim Pass", bg: "#2e4d7a", border: "#fbf9f4", text: "#1c2d4a" },
+    { id: "cream-airmail", name: "Airmail Card", bg: "#faf5ea", border: "#ffffff", text: "#b82d2d" },
+    { id: "concert-stub", name: "Concert Stub", bg: "#f7b279", border: "#fff6eb", text: "#2b1d12" },
+    { id: "mint-tag", name: "Mint Tag", bg: "#cbe8d6", border: "#fbfdf9", text: "#1f4733" },
+  ];
+
+  const LIGHTS_PRESETS = [
+    { id: "starry-navy", name: "Starry Navy", bg: "#121f3d", border: "#fffdf8", text: "#ffe7a3" },
+    { id: "burgundy-glow", name: "Burgundy Glow", bg: "#4a1222", border: "#fffaf2", text: "#ffd8a8" },
+    { id: "forest-pine", name: "Forest Pine", bg: "#1a3b2c", border: "#fbf8f1", text: "#ffe6a3" },
+    { id: "warm-cream-lights", name: "Warm Cream", bg: "#f5efe2", border: "#ffffff", text: "#3d2e1e" },
+  ];
+
   const STICKER_LIST = [
     { id: "sparkles", label: "✨ Sparkles" },
     { id: "smiley", label: "☺ Smiley" },
@@ -42,6 +85,12 @@ window.BoothTemplates = (function () {
   function getPresetsForTemplate(templateId) {
     if (templateId === "vintage-cinema") return CINEMA_PRESETS;
     if (templateId === "archive-ticket") return ARCHIVE_PRESETS;
+    if (templateId === "receipt-note") return RECEIPT_PRESETS;
+    if (templateId === "black-film") return FILM_PRESETS;
+    if (templateId === "korean-4cut") return KOREAN_PRESETS;
+    if (templateId === "y2k-chrome") return CHROME_PRESETS;
+    if (templateId === "boarding-pass") return BOARDING_PRESETS;
+    if (templateId === "holiday-lights") return LIGHTS_PRESETS;
     return Y2K_PRESETS;
   }
 
@@ -329,7 +378,11 @@ window.BoothTemplates = (function () {
       ctx.arc(9, -6, 3.5, 0, Math.PI * 2);
       ctx.fill();
     } else if (id === "bubble") {
-      const label = (bubbleTag || "HEY BOO").toUpperCase();
+      const label = (bubbleTag || "").trim().toUpperCase();
+      if (!label) {
+        ctx.restore();
+        return;
+      }
       ctx.rotate(-0.12);
       ctx.fillStyle = "#ffffff";
       ctx.strokeStyle = "#18191d";
@@ -394,19 +447,22 @@ window.BoothTemplates = (function () {
       }
     }
 
-    // Editable Bottom Title
-    drawStyledText(ctx, cfg.title || "Good Vibes", STRIP_W / 2, 1645, {
-      font: cfg.fontFamily,
-      size: 66,
-      color: cfg.textColor || "#ffffff",
-      outlineColor: "#24142c",
-      bold: cfg.fxBold,
-      outline: cfg.fxOutline,
-      curved: cfg.fxCurved,
-      tilt: cfg.fxCurved ? 0 : -0.04,
-      archRadius: 340,
-      maxWidth: 520,
-    });
+    // Editable Bottom Title (blank when empty)
+    const y2kTitle = (cfg.title || "").trim();
+    if (y2kTitle) {
+      drawStyledText(ctx, y2kTitle, STRIP_W / 2, 1645, {
+        font: cfg.fontFamily,
+        size: 66,
+        color: cfg.textColor || "#ffffff",
+        outlineColor: "#24142c",
+        bold: cfg.fxBold,
+        outline: cfg.fxOutline,
+        curved: cfg.fxCurved,
+        tilt: cfg.fxCurved ? 0 : -0.04,
+        archRadius: 340,
+        maxWidth: 520,
+      });
+    }
   }
 
   // =========================================================================
@@ -462,16 +518,19 @@ window.BoothTemplates = (function () {
     ctx.lineWidth = 1;
     ctx.strokeRect(63, 63, STRIP_W - 126, STRIP_H - 126);
 
-    // Header: Script Title + Stars
-    drawStyledText(ctx, cfg.title || "Movie Love", STRIP_W / 2, 114, {
-      font: cfg.fontFamily && cfg.fontFamily.includes("Vibes") ? cfg.fontFamily : "'Great Vibes', cursive",
-      size: 56,
-      color: ink,
-      outline: false,
-      bold: false,
-      curved: false,
-      maxWidth: 440,
-    });
+    // Header: Script Title + Stars (blank when empty)
+    const cinemaTitle = (cfg.title || "").trim();
+    if (cinemaTitle) {
+      drawStyledText(ctx, cinemaTitle, STRIP_W / 2, 114, {
+        font: cfg.fontFamily && cfg.fontFamily.includes("Vibes") ? cfg.fontFamily : "'Great Vibes', cursive",
+        size: 56,
+        color: ink,
+        outline: false,
+        bold: false,
+        curved: false,
+        maxWidth: 440,
+      });
+    }
 
     // Row of 5 decorative stars
     ctx.fillStyle = outerBg;
@@ -479,7 +538,7 @@ window.BoothTemplates = (function () {
     ctx.textAlign = "center";
     ctx.fillText("★   ★   ★   ★   ★", STRIP_W / 2, 154);
 
-    // 3-Column Metadata Table
+    // 3-Column Metadata Table (clean blank cells if inputs are empty)
     const tableY = 172;
     const tableH = 74;
     const tableX = 76;
@@ -500,25 +559,37 @@ window.BoothTemplates = (function () {
     // Col 1: Date & Time
     ctx.fillStyle = ink;
     ctx.textAlign = "center";
-    ctx.font = "600 17px 'Playfair Display', serif";
-    ctx.fillText(cfg.date || "Sunday, May 26th", tableX + col1W / 2, tableY + 24, col1W - 14);
-    ctx.font = "700 24px 'Fraunces', serif";
-    ctx.fillText(cfg.time || "20.00", tableX + col1W / 2, tableY + 54, col1W - 14);
+    const dateTxt = (cfg.date || "").trim();
+    const timeTxt = (cfg.time || "").trim();
+    if (dateTxt) {
+      ctx.font = "600 17px 'Playfair Display', serif";
+      ctx.fillText(dateTxt, tableX + col1W / 2, tableY + 24, col1W - 14);
+    }
+    if (timeTxt) {
+      ctx.font = "700 24px 'Fraunces', serif";
+      ctx.fillText(timeTxt, tableX + col1W / 2, tableY + 54, col1W - 14);
+    }
 
     // Col 2: ROW
-    ctx.font = "700 14px 'JetBrains Mono', monospace";
-    ctx.fillText("ROW", tableX + col1W + col2W / 2, tableY + 22);
-    ctx.font = "900 32px 'Fraunces', serif";
-    ctx.fillText(cfg.row || "02", tableX + col1W + col2W / 2, tableY + 54);
+    const rowTxt = (cfg.row || "").trim();
+    if (rowTxt) {
+      ctx.font = "700 14px 'JetBrains Mono', monospace";
+      ctx.fillText("ROW", tableX + col1W + col2W / 2, tableY + 22);
+      ctx.font = "900 32px 'Fraunces', serif";
+      ctx.fillText(rowTxt, tableX + col1W + col2W / 2, tableY + 54);
+    }
 
     // Col 3: SEAT / CODE
-    const seatParts = (cfg.seat || "SGM 66").trim().split(/\s+/);
-    const seatTop = seatParts.length > 1 ? seatParts[0] : "SEAT";
-    const seatBot = seatParts.length > 1 ? seatParts.slice(1).join(" ") : seatParts[0];
-    ctx.font = "700 14px 'JetBrains Mono', monospace";
-    ctx.fillText(seatTop, tableX + col1W + col2W + (tableW - col1W - col2W) / 2, tableY + 22);
-    ctx.font = "900 32px 'Fraunces', serif";
-    ctx.fillText(seatBot, tableX + col1W + col2W + (tableW - col1W - col2W) / 2, tableY + 54);
+    const seatRaw = (cfg.seat || "").trim();
+    if (seatRaw) {
+      const seatParts = seatRaw.split(/\s+/);
+      const seatTop = seatParts.length > 1 ? seatParts[0] : "SEAT";
+      const seatBot = seatParts.length > 1 ? seatParts.slice(1).join(" ") : seatParts[0];
+      ctx.font = "700 14px 'JetBrains Mono', monospace";
+      ctx.fillText(seatTop, tableX + col1W + col2W + (tableW - col1W - col2W) / 2, tableY + 22);
+      ctx.font = "900 32px 'Fraunces', serif";
+      ctx.fillText(seatBot, tableX + col1W + col2W + (tableW - col1W - col2W) / 2, tableY + 54);
+    }
 
     // 4 Photo Slots
     const slotW = 436;
@@ -547,29 +618,39 @@ window.BoothTemplates = (function () {
     ctx.lineTo(STRIP_W - 76, divY + 16);
     ctx.stroke();
 
-    ctx.fillStyle = ink;
-    ctx.font = "700 15px 'JetBrains Mono', monospace";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(cfg.tagline || "ENJOY YOUR MOMENT ★ ENJOY YOUR MOMENT", STRIP_W / 2, divY, STRIP_W - 160);
+    const taglineTxt = (cfg.tagline || "").trim();
+    if (taglineTxt) {
+      ctx.fillStyle = ink;
+      ctx.font = "700 15px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(taglineTxt, STRIP_W / 2, divY, STRIP_W - 160);
+    }
 
     // Arched Bold Retro Brand Name
-    drawStyledText(ctx, cfg.brand || "SURAWA", STRIP_W / 2, 1620, {
-      font: cfg.fontFamily || "'Shrikhand', cursive",
-      size: 68,
-      color: ink,
-      outline: cfg.fxOutline && false,
-      bold: cfg.fxBold,
-      curved: cfg.fxCurved,
-      archRadius: 360,
-      maxWidth: 440,
-    });
+    const brandTxt = (cfg.brand || "").trim();
+    if (brandTxt) {
+      drawStyledText(ctx, brandTxt, STRIP_W / 2, 1620, {
+        font: cfg.fontFamily || "'Shrikhand', cursive",
+        size: 68,
+        color: ink,
+        outline: cfg.fxOutline,
+        outlineColor: cardBg,
+        bold: cfg.fxBold,
+        curved: cfg.fxCurved,
+        archRadius: 360,
+        maxWidth: 440,
+      });
+    }
 
     // Sub-label
-    ctx.fillStyle = ink;
-    ctx.font = "600 26px 'Space Grotesk', sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(cfg.subbrand || "photobox", STRIP_W / 2, 1692, 400);
+    const subbrandTxt = (cfg.subbrand || "").trim();
+    if (subbrandTxt) {
+      ctx.fillStyle = ink;
+      ctx.font = "600 26px 'Space Grotesk', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(subbrandTxt, STRIP_W / 2, 1692, 400);
+    }
   }
 
   // =========================================================================
@@ -602,26 +683,32 @@ window.BoothTemplates = (function () {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, STRIP_W, STRIP_H);
 
-    // Header Layered Typography: Bold Serif Uppercase + Cursive Overlay
-    drawStyledText(ctx, cfg.title || "TICKET", STRIP_W / 2, 108, {
-      font: "'Fraunces', serif",
-      size: 92,
-      color: accentPink,
-      outline: false,
-      bold: true,
-      curved: false,
-      maxWidth: 500,
-    });
+    // Header Layered Typography (blank when empty)
+    const archTitle = (cfg.title || "").trim();
+    if (archTitle) {
+      drawStyledText(ctx, archTitle, STRIP_W / 2, 108, {
+        font: "'Fraunces', serif",
+        size: 92,
+        color: accentPink,
+        outline: false,
+        bold: true,
+        curved: false,
+        maxWidth: 500,
+      });
+    }
 
-    drawStyledText(ctx, cfg.scriptOverlay || "archive", STRIP_W / 2, 152, {
-      font: "'Great Vibes', cursive",
-      size: 62,
-      color: cream,
-      outline: false,
-      bold: false,
-      curved: false,
-      maxWidth: 440,
-    });
+    const archScript = (cfg.scriptOverlay || "").trim();
+    if (archScript) {
+      drawStyledText(ctx, archScript, STRIP_W / 2, 152, {
+        font: "'Great Vibes', cursive",
+        size: 62,
+        color: cream,
+        outline: false,
+        bold: false,
+        curved: false,
+        maxWidth: 440,
+      });
+    }
 
     // 3 Stacked Photo Frames with Alternating Pastel Borders & Scallops
     const borderColors = [cream, accentPink, sky];
@@ -674,16 +761,647 @@ window.BoothTemplates = (function () {
       if (curX > STRIP_W - 115) break;
     }
 
-    // Admission Number
-    ctx.fillStyle = cream;
-    ctx.font = "600 18px 'JetBrains Mono', monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(cfg.admission || "ADMISSION NO. 0134 5732 8891", STRIP_W / 2, 1648, 500);
+    // Admission Number (blank when empty)
+    const admissionTxt = (cfg.admission || "").trim();
+    if (admissionTxt) {
+      ctx.fillStyle = cream;
+      ctx.font = "600 18px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(admissionTxt, STRIP_W / 2, 1648, 500);
+    }
 
-    // Bottom Studio Watermark
+    // Bottom Studio Watermark (blank when empty)
+    const archBrand = (cfg.brand || "").trim();
+    if (archBrand) {
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 32px 'Space Grotesk', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(archBrand, STRIP_W / 2, 1720, 440);
+    }
+  }
+
+  // =========================================================================
+  // Template 4: Thermal Receipt Note (4-Photo, photostrip.io inspired)
+  // =========================================================================
+
+  function drawBarcode(ctx, x, y, width, height, colorA, colorB) {
+    const barPattern = [5, 2, 3, 4, 7, 2, 2, 5, 3, 2, 6, 3, 4, 2, 5, 3, 7, 2, 3, 5, 2, 2, 4, 6, 2, 3, 5, 2];
+    let curX = x;
+    for (let i = 0; i < barPattern.length; i++) {
+      const bw = barPattern[i] * 3.1;
+      if (i % 2 === 0) {
+        ctx.fillStyle = i % 4 === 0 ? colorA : colorB;
+        ctx.fillRect(curX, y, bw, height);
+      }
+      curX += bw + 3.5;
+      if (curX > x + width) break;
+    }
+  }
+
+  function renderReceiptNote(ctx, cfg) {
+    const bg = cfg.bgColor || "#f9f8f3";
+    const ink = cfg.textColor || "#1c1c1e";
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, STRIP_W, STRIP_H);
+
+    // Subtle receipt top/bottom perforated zig-zag accents
+    ctx.strokeStyle = ink;
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(48, 128);
+    ctx.lineTo(STRIP_W - 48, 128);
+    ctx.moveTo(48, 1528);
+    ctx.lineTo(STRIP_W - 48, 1528);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    // Optional Header
+    const title = (cfg.title || "").trim();
+    if (title) {
+      drawStyledText(ctx, title, STRIP_W / 2, 66, {
+        font: cfg.fontFamily || "'JetBrains Mono', monospace",
+        size: 38,
+        color: ink,
+        outline: false,
+        bold: cfg.fxBold,
+        curved: false,
+        maxWidth: 490,
+      });
+    }
+
+    const meta = [cfg.date, cfg.time].map((s) => (s || "").trim()).filter(Boolean).join("  ·  ");
+    if (meta) {
+      ctx.fillStyle = ink;
+      ctx.globalAlpha = 0.72;
+      ctx.font = "500 18px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(meta, STRIP_W / 2, 106, 490);
+      ctx.globalAlpha = 1;
+    }
+
+    // 4 Stacked Clean Frames
+    const slotW = 504;
+    const slotH = 318;
+    const slotX = (STRIP_W - slotW) / 2;
+    const startY = 154;
+    const gap = 24;
+
+    for (let i = 0; i < 4; i++) {
+      const sy = startY + i * (slotH + gap);
+      const photo = cfg.photos[i] || cfg.fallbackSource;
+      drawPhotoSlot(ctx, photo, slotX, sy, slotW, slotH, 0, cfg.filmStock, cfg.useGrain, cfg.useLeak, i + 1);
+      ctx.strokeStyle = ink;
+      ctx.globalAlpha = 0.14;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(slotX, sy, slotW, slotH);
+      ctx.globalAlpha = 1;
+    }
+
+    // Bottom Barcode
+    drawBarcode(ctx, 118, 1558, STRIP_W - 236, 76, ink, ink);
+
+    const serial = (cfg.admission || "").trim();
+    if (serial) {
+      ctx.fillStyle = ink;
+      ctx.globalAlpha = 0.75;
+      ctx.font = "500 16px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(serial, STRIP_W / 2, 1664, 480);
+      ctx.globalAlpha = 1;
+    }
+
+    const brand = (cfg.brand || "").trim();
+    if (brand) {
+      ctx.fillStyle = ink;
+      ctx.font = "700 26px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(brand, STRIP_W / 2, 1718, 460);
+    }
+  }
+
+  // =========================================================================
+  // Template 5: 35mm Sprocket Filmstrip (4-Photo, photostrip.io inspired)
+  // =========================================================================
+
+  function renderBlackFilm(ctx, cfg) {
+    const bg = cfg.bgColor || "#111214";
+    const holeColor = cfg.borderColor || "#f2efe6";
+    const ink = cfg.textColor || "#f6b93b";
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, STRIP_W, STRIP_H);
+
+    // Authentic 35mm sprocket holes along left & right edges
+    ctx.fillStyle = holeColor;
+    const holeW = 28;
+    const holeH = 42;
+    const holeGap = 76;
+    for (let y = 34; y < STRIP_H - 40; y += holeGap) {
+      drawRoundedRectPath(ctx, 20, y, holeW, holeH, 6);
+      ctx.fill();
+      drawRoundedRectPath(ctx, STRIP_W - 20 - holeW, y, holeW, holeH, 6);
+      ctx.fill();
+    }
+
+    // Optional Top Title
+    const title = (cfg.title || "").trim();
+    if (title) {
+      drawStyledText(ctx, title, STRIP_W / 2, 66, {
+        font: cfg.fontFamily || "'JetBrains Mono', monospace",
+        size: 36,
+        color: ink,
+        outline: false,
+        bold: cfg.fxBold,
+        curved: cfg.fxCurved,
+        archRadius: 420,
+        maxWidth: 420,
+      });
+    }
+
+    const slotW = 432;
+    const slotH = 336;
+    const slotX = (STRIP_W - slotW) / 2;
+    const startY = 122;
+    const gap = 36;
+
+    for (let i = 0; i < 4; i++) {
+      const sy = startY + i * (slotH + gap);
+      const photo = cfg.photos[i] || cfg.fallbackSource;
+      drawPhotoSlot(ctx, photo, slotX, sy, slotW, slotH, 4, cfg.filmStock, cfg.useGrain, cfg.useLeak, i + 1);
+
+      // Tiny amber film frame code
+      ctx.fillStyle = ink;
+      ctx.globalAlpha = 0.72;
+      ctx.font = "700 13px 'JetBrains Mono', monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(`35MM  ${String(i + 1).padStart(2, "0")}A`, slotX, sy + slotH + 18);
+      ctx.globalAlpha = 1;
+    }
+
+    // Optional Footer Brand
+    const brand = (cfg.brand || "").trim();
+    if (brand) {
+      drawStyledText(ctx, brand, STRIP_W / 2, 1690, {
+        font: cfg.fontFamily || "'Great Vibes', cursive",
+        size: 52,
+        color: ink,
+        outline: false,
+        bold: false,
+        curved: cfg.fxCurved,
+        archRadius: 400,
+        maxWidth: 430,
+      });
+    }
+  }
+
+  // =========================================================================
+  // Template 6: Korean 4-Cut Pastel (4-Photo, Life4Cuts / photostrip.io)
+  // =========================================================================
+
+  function drawTinyHeart(ctx, x, y, size, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, size * 0.6);
+    ctx.bezierCurveTo(-size, 0, -size * 0.9, -size * 0.8, 0, -size * 0.25);
+    ctx.bezierCurveTo(size * 0.9, -size * 0.8, size, 0, 0, size * 0.6);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function renderKorean4Cut(ctx, cfg) {
+    const bg = cfg.bgColor || "#ffd6e4";
+    const frameBg = cfg.borderColor || "#ffffff";
+    const ink = cfg.textColor || "#d13f6e";
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, STRIP_W, STRIP_H);
+
+    // Subtle scattered micro-hearts in margins
+    const hearts = [
+      [44, 60, 11], [552, 92, 10], [32, 390, 9], [566, 440, 12],
+      [40, 760, 11], [556, 820, 9], [36, 1120, 10], [562, 1180, 11],
+      [48, 1480, 10], [552, 1520, 12], [110, 1690, 9], [490, 1680, 9],
+    ];
+    for (const [hx, hy, hs] of hearts) {
+      drawTinyHeart(ctx, hx, hy, hs, ink);
+    }
+
+    // Optional subtle top title
+    const title = (cfg.title || "").trim();
+    if (title) {
+      drawStyledText(ctx, title, STRIP_W / 2, 54, {
+        font: cfg.fontFamily || "'Pacifico', cursive",
+        size: 38,
+        color: ink,
+        outline: cfg.fxOutline,
+        outlineColor: frameBg,
+        bold: cfg.fxBold,
+        curved: false,
+        maxWidth: 460,
+      });
+    }
+
+    const slotW = 486;
+    const slotH = 342;
+    const slotX = (STRIP_W - slotW) / 2;
+    const startY = 92;
+    const gap = 28;
+
+    for (let i = 0; i < 4; i++) {
+      const sy = startY + i * (slotH + gap);
+      ctx.fillStyle = frameBg;
+      drawRoundedRectPath(ctx, slotX - 8, sy - 8, slotW + 16, slotH + 16, 14);
+      ctx.fill();
+
+      const photo = cfg.photos[i] || cfg.fallbackSource;
+      drawPhotoSlot(ctx, photo, slotX, sy, slotW, slotH, 10, cfg.filmStock, cfg.useGrain, cfg.useLeak, i + 1);
+    }
+
+    // Optional Footer Caption
+    const brand = (cfg.brand || "").trim();
+    if (brand) {
+      drawStyledText(ctx, brand, STRIP_W / 2, 1665, {
+        font: cfg.fontFamily || "'Pacifico', cursive",
+        size: 52,
+        color: ink,
+        outline: cfg.fxOutline,
+        outlineColor: frameBg,
+        bold: cfg.fxBold,
+        curved: cfg.fxCurved,
+        archRadius: 380,
+        maxWidth: 480,
+      });
+    }
+  }
+
+  // =========================================================================
+  // Template 7: Y2K Chrome Starburst (4-Photo, photostrip.io inspired)
+  // =========================================================================
+
+  function drawChromeStar(ctx, x, y, r, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(0, 0, r * 0.85, 0);
+    ctx.quadraticCurveTo(0, 0, 0, r);
+    ctx.quadraticCurveTo(0, 0, -r * 0.85, 0);
+    ctx.quadraticCurveTo(0, 0, 0, -r);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function renderY2KChrome(ctx, cfg) {
+    const bg = cfg.bgColor || "#e1e9f2";
+    const keyline = cfg.borderColor || "#ffffff";
+    const ink = cfg.textColor || "#2c3d59";
+
+    const grad = ctx.createLinearGradient(0, 0, STRIP_W, STRIP_H);
+    grad.addColorStop(0, bg);
+    grad.addColorStop(0.5, keyline);
+    grad.addColorStop(1, bg);
+    ctx.fillStyle = grad;
+    ctx.globalAlpha = 0.28;
+    ctx.fillRect(0, 0, STRIP_W, STRIP_H);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, STRIP_W, STRIP_H);
+
+    // Metallic sheen bands
+    ctx.save();
+    ctx.globalAlpha = 0.22;
     ctx.fillStyle = "#ffffff";
-    ctx.font = "700 32px 'Space Grotesk', sans-serif";
-    ctx.fillText(cfg.brand || "OURstudio", STRIP_W / 2, 1720, 440);
+    ctx.beginPath();
+    ctx.moveTo(0, 120);
+    ctx.lineTo(STRIP_W, 0);
+    ctx.lineTo(STRIP_W, 240);
+    ctx.lineTo(0, 360);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, 1180);
+    ctx.lineTo(STRIP_W, 1020);
+    ctx.lineTo(STRIP_W, 1220);
+    ctx.lineTo(0, 1380);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Subtle keyline outer frame
+    ctx.strokeStyle = keyline;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(24, 24, STRIP_W - 48, STRIP_H - 48);
+
+    const slotW = 480;
+    const slotH = 328;
+    const slotX = (STRIP_W - slotW) / 2;
+    const startY = 104;
+    const gap = 30;
+
+    for (let i = 0; i < 4; i++) {
+      const sy = startY + i * (slotH + gap);
+      const photo = cfg.photos[i] || cfg.fallbackSource;
+      drawPhotoSlot(ctx, photo, slotX, sy, slotW, slotH, 16, cfg.filmStock, cfg.useGrain, cfg.useLeak, i + 1);
+      ctx.strokeStyle = keyline;
+      ctx.lineWidth = 4;
+      drawRoundedRectPath(ctx, slotX, sy, slotW, slotH, 16);
+      ctx.stroke();
+    }
+
+    // Crisp Chrome Starbursts
+    drawChromeStar(ctx, 74, 72, 28, keyline);
+    drawChromeStar(ctx, 112, 92, 14, ink);
+    drawChromeStar(ctx, 534, 464, 24, keyline);
+    drawChromeStar(ctx, 64, 836, 22, keyline);
+    drawChromeStar(ctx, 526, 1200, 30, keyline);
+    drawChromeStar(ctx, 88, 1528, 18, ink);
+
+    const title = (cfg.title || "").trim();
+    if (title) {
+      drawStyledText(ctx, title, STRIP_W / 2, 1630, {
+        font: cfg.fontFamily || "'Syne', sans-serif",
+        size: 62,
+        color: ink,
+        outline: cfg.fxOutline,
+        outlineColor: keyline,
+        bold: cfg.fxBold,
+        curved: cfg.fxCurved,
+        archRadius: 360,
+        maxWidth: 480,
+      });
+    }
+
+    const brand = (cfg.brand || "").trim();
+    if (brand) {
+      ctx.fillStyle = ink;
+      ctx.font = "700 20px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(brand, STRIP_W / 2, 1712, 420);
+    }
+  }
+
+  // =========================================================================
+  // Template 8: Boarding Pass / Ticket Stub (3-Photo, photostrip.io inspired)
+  // =========================================================================
+
+  function renderBoardingPass(ctx, cfg) {
+    const outerBg = cfg.bgColor || "#2e4d7a";
+    const cardBg = cfg.borderColor || "#fbf9f4";
+    const ink = cfg.textColor || "#1c2d4a";
+
+    ctx.fillStyle = outerBg;
+    ctx.fillRect(0, 0, STRIP_W, STRIP_H);
+
+    // Subtle stitched denim pocket border
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([10, 8]);
+    ctx.strokeRect(18, 18, STRIP_W - 36, STRIP_H - 36);
+    ctx.restore();
+
+    // Inner Pass Card with side punch notches
+    ctx.save();
+    drawRoundedRectPath(ctx, 42, 44, STRIP_W - 84, STRIP_H - 88, 20);
+    ctx.fillStyle = cardBg;
+    ctx.fill();
+    ctx.restore();
+
+    // Side ticket punch notches
+    ctx.fillStyle = outerBg;
+    ctx.beginPath();
+    ctx.arc(42, 1478, 20, -Math.PI / 2, Math.PI / 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(STRIP_W - 42, 1478, 20, Math.PI / 2, -Math.PI / 2);
+    ctx.fill();
+
+    // Tear perforation line
+    ctx.save();
+    ctx.strokeStyle = ink;
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(68, 1478);
+    ctx.lineTo(STRIP_W - 68, 1478);
+    ctx.stroke();
+    ctx.restore();
+
+    // Optional Header Title + Route
+    const title = (cfg.title || "").trim();
+    if (title) {
+      drawStyledText(ctx, title, STRIP_W / 2, 102, {
+        font: cfg.fontFamily || "'Space Grotesk', sans-serif",
+        size: 38,
+        color: ink,
+        outline: false,
+        bold: true,
+        curved: false,
+        maxWidth: 440,
+      });
+    }
+
+    const fromTxt = (cfg.row || "").trim();
+    const toTxt = (cfg.seat || "").trim();
+    if (fromTxt || toTxt) {
+      ctx.fillStyle = ink;
+      ctx.font = "900 42px 'Space Grotesk', sans-serif";
+      ctx.textAlign = "center";
+      const route = fromTxt && toTxt ? `${fromTxt.toUpperCase()}  ✈  ${toTxt.toUpperCase()}` : (fromTxt || toTxt).toUpperCase();
+      ctx.fillText(route, STRIP_W / 2, 158, 440);
+    }
+
+    const meta = [cfg.date, cfg.time].map((s) => (s || "").trim()).filter(Boolean).join("  ·  ");
+    if (meta) {
+      ctx.fillStyle = ink;
+      ctx.globalAlpha = 0.72;
+      ctx.font = "600 17px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(meta, STRIP_W / 2, 200, 440);
+      ctx.globalAlpha = 1;
+    }
+
+    // 3 Stacked Photo Frames
+    const slotW = 456;
+    const slotH = 382;
+    const slotX = (STRIP_W - slotW) / 2;
+    const startY = 232;
+    const gap = 36;
+
+    for (let i = 0; i < 3; i++) {
+      const sy = startY + i * (slotH + gap);
+      const photo = cfg.photos[i] || cfg.fallbackSource;
+      drawPhotoSlot(ctx, photo, slotX, sy, slotW, slotH, 10, cfg.filmStock, cfg.useGrain, cfg.useLeak, i + 1);
+      ctx.strokeStyle = ink;
+      ctx.globalAlpha = 0.2;
+      ctx.lineWidth = 2;
+      drawRoundedRectPath(ctx, slotX, sy, slotW, slotH, 10);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Footer Barcode & Optional Serial/Brand
+    drawBarcode(ctx, 102, 1516, STRIP_W - 204, 72, ink, outerBg);
+
+    const serial = (cfg.admission || "").trim();
+    if (serial) {
+      ctx.fillStyle = ink;
+      ctx.globalAlpha = 0.75;
+      ctx.font = "600 16px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(serial, STRIP_W / 2, 1624, 440);
+      ctx.globalAlpha = 1;
+    }
+
+    const brand = (cfg.brand || "").trim();
+    if (brand) {
+      ctx.fillStyle = outerBg;
+      ctx.font = "700 28px 'Space Grotesk', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(brand, STRIP_W / 2, 1684, 420);
+    }
+  }
+
+  // =========================================================================
+  // Template 9: Fairy Lights Polaroids (4-Photo, photostrip.io inspired)
+  // =========================================================================
+
+  function renderHolidayLights(ctx, cfg) {
+    const bg = cfg.bgColor || "#121f3d";
+    const cardBg = cfg.borderColor || "#fffdf8";
+    const bulbColor = cfg.textColor || "#ffe7a3";
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, STRIP_W, STRIP_H);
+
+    // Subtle twinkling dots
+    ctx.save();
+    ctx.fillStyle = bulbColor;
+    const stars = [
+      [48, 86, 3], [540, 120, 2.5], [90, 290, 2], [520, 380, 3],
+      [42, 650, 2.5], [556, 720, 2], [60, 1060, 3], [538, 1140, 2.5],
+      [78, 1460, 2], [510, 1520, 3], [140, 1710, 2.5], [460, 1720, 2],
+    ];
+    for (const [sx, sy, sr] of stars) {
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Sagging Fairy Light String at Top
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 74);
+    ctx.quadraticCurveTo(STRIP_W / 2, 150, STRIP_W, 74);
+    ctx.stroke();
+
+    for (let i = 1; i <= 7; i++) {
+      const t = i / 8;
+      const bx = t * STRIP_W;
+      const by = (1 - t) * (1 - t) * 74 + 2 * (1 - t) * t * 150 + t * t * 74;
+      const glow = ctx.createRadialGradient(bx, by + 6, 2, bx, by + 6, 24);
+      glow.addColorStop(0, bulbColor);
+      glow.addColorStop(1, "rgba(255, 231, 163, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(bx, by + 6, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fff9e6";
+      ctx.beginPath();
+      ctx.arc(bx, by + 6, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Optional Header
+    const title = (cfg.title || "").trim();
+    if (title) {
+      drawStyledText(ctx, title, STRIP_W / 2, 62, {
+        font: cfg.fontFamily || "'Great Vibes', cursive",
+        size: 56,
+        color: bulbColor,
+        outline: false,
+        bold: false,
+        curved: false,
+        maxWidth: 460,
+      });
+    }
+
+    // 4 Tilted Polaroid Frames with tiny clothespins
+    const cardW = 452;
+    const cardH = 326;
+    const tilts = [-0.025, 0.022, -0.018, 0.024];
+    const startY = 172;
+    const gap = 36;
+
+    for (let i = 0; i < 4; i++) {
+      const cy = startY + i * (cardH + gap) + cardH / 2;
+      ctx.save();
+      ctx.translate(STRIP_W / 2, cy);
+      ctx.rotate(tilts[i]);
+
+      // Drop shadow
+      ctx.fillStyle = "rgba(0,0,0,0.32)";
+      ctx.fillRect(-cardW / 2 + 8, -cardH / 2 + 10, cardW, cardH);
+
+      // Polaroid card
+      ctx.fillStyle = cardBg;
+      ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
+
+      // Photo slot
+      const pad = 16;
+      const botPad = 42;
+      const photo = cfg.photos[i] || cfg.fallbackSource;
+      drawPhotoSlot(
+        ctx,
+        photo,
+        -cardW / 2 + pad,
+        -cardH / 2 + pad,
+        cardW - pad * 2,
+        cardH - pad - botPad,
+        2,
+        cfg.filmStock,
+        cfg.useGrain,
+        cfg.useLeak,
+        i + 1
+      );
+
+      // Tiny wooden clothespin / tape at top center
+      ctx.fillStyle = "#d9b382";
+      ctx.fillRect(-10, -cardH / 2 - 14, 20, 28);
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ctx.fillRect(-10, -cardH / 2 + 2, 20, 3);
+      ctx.restore();
+    }
+
+    // Optional Footer
+    const brand = (cfg.brand || "").trim();
+    if (brand) {
+      drawStyledText(ctx, brand, STRIP_W / 2, 1690, {
+        font: cfg.fontFamily || "'Great Vibes', cursive",
+        size: 56,
+        color: bulbColor,
+        outline: false,
+        bold: false,
+        curved: cfg.fxCurved,
+        archRadius: 380,
+        maxWidth: 460,
+      });
+    }
   }
 
   // =========================================================================
@@ -697,7 +1415,7 @@ window.BoothTemplates = (function () {
       scale = 1,
     } = options;
 
-    const isDual = printMode === "dual" && templateId !== "y2k-sticker";
+    const isDual = printMode === "dual";
     const totalW = isDual ? STRIP_W * 2 : STRIP_W;
     const totalH = STRIP_H;
 
@@ -711,6 +1429,12 @@ window.BoothTemplates = (function () {
     const drawOne = () => {
       if (templateId === "vintage-cinema") renderCinemaTicket(ctx, options);
       else if (templateId === "archive-ticket") renderArchiveTicket(ctx, options);
+      else if (templateId === "receipt-note") renderReceiptNote(ctx, options);
+      else if (templateId === "black-film") renderBlackFilm(ctx, options);
+      else if (templateId === "korean-4cut") renderKorean4Cut(ctx, options);
+      else if (templateId === "y2k-chrome") renderY2KChrome(ctx, options);
+      else if (templateId === "boarding-pass") renderBoardingPass(ctx, options);
+      else if (templateId === "holiday-lights") renderHolidayLights(ctx, options);
       else renderY2KStrip(ctx, options);
     };
 
@@ -773,6 +1497,12 @@ window.BoothTemplates = (function () {
     Y2K_PRESETS,
     CINEMA_PRESETS,
     ARCHIVE_PRESETS,
+    RECEIPT_PRESETS,
+    FILM_PRESETS,
+    KOREAN_PRESETS,
+    CHROME_PRESETS,
+    BOARDING_PRESETS,
+    LIGHTS_PRESETS,
     STICKER_LIST,
     getPresetsForTemplate,
     renderTemplate,

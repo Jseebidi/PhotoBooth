@@ -139,6 +139,10 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 button,
 input,
 select {
@@ -390,6 +394,8 @@ html[data-world="noir"] .world-pill.is-active {
   border-radius: var(--radius-card);
   padding: 14px;
   box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.08);
+  min-width: 0;
+  overflow: hidden;
 }
 
 .module-head,
@@ -626,18 +632,21 @@ html[data-world="noir"] .world-pill.is-active {
   flex-direction: column;
   gap: 6px;
   margin-top: 8px;
+  min-width: 0;
 }
 
 .editor-field {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .editor-field-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px;
+  min-width: 0;
 }
 
 .editor-field label {
@@ -645,10 +654,16 @@ html[data-world="noir"] .world-pill.is-active {
   font-size: 0.62rem;
   font-weight: 700;
   color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .editor-field input,
 .editor-field select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 5px 7px;
   border-radius: 6px;
   border: 1px solid var(--border-ink);
@@ -657,10 +672,16 @@ html[data-world="noir"] .world-pill.is-active {
 }
 
 .style-toggles-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
-  margin-top: 2px;
+  margin-top: 4px;
+}
+
+.style-toggles-row .switch-chip {
+  justify-content: center;
+  padding: 5px 4px;
+  font-size: 0.66rem;
 }
 
 .film-slot.is-drop-hover {

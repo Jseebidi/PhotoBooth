@@ -64,17 +64,17 @@
         bubble: true,
         heart: true,
       },
-      title: "Good Vibes",
-      scriptOverlay: "archive",
-      bubbleTag: "HEY BOO",
-      date: "Sunday, May 26th",
-      time: "20.00",
-      row: "02",
-      seat: "SGM 66",
-      admission: "ADMISSION NO. 0134 5732 8891",
-      tagline: "ENJOY YOUR MOMENT ★ ENJOY YOUR MOMENT",
-      brand: "SURAWA",
-      subbrand: "photobox",
+      title: "",
+      scriptOverlay: "",
+      bubbleTag: "",
+      date: "",
+      time: "",
+      row: "",
+      seat: "",
+      admission: "",
+      tagline: "",
+      brand: "",
+      subbrand: "",
       fontFamily: "'Shrikhand', cursive",
       fxBold: true,
       fxOutline: true,
@@ -368,7 +368,7 @@
 
   function getActiveShotCount() {
     const tpl = state.template.templateId;
-    if (tpl === "archive-ticket") return 3;
+    if (tpl === "archive-ticket" || tpl === "boarding-pass") return 3;
     if (tpl === "y2k-sticker" || tpl === "vintage-cinema") return 4;
     return getLayout(state.layoutId).shots;
   }
@@ -1280,12 +1280,10 @@
   function applyTemplateDefaults(tplId) {
     state.template.templateId = tplId;
     if (tplId === "y2k-sticker") {
-      state.template.printMode = "single";
       state.template.presetId = "pink-gingham";
       state.template.bgColor = "#ff9ebb";
       state.template.borderColor = "#ffffff";
       state.template.textColor = "#ffffff";
-      state.template.title = "Good Vibes";
       state.template.fontFamily = "'Shrikhand', cursive";
       state.template.fxBold = true;
       state.template.fxOutline = true;
@@ -1295,9 +1293,6 @@
       state.template.bgColor = "#254673";
       state.template.borderColor = "#fcf6ea";
       state.template.textColor = "#7a2323";
-      state.template.title = "Movie Love";
-      state.template.brand = "SURAWA";
-      state.template.subbrand = "photobox";
       state.template.fontFamily = "'Shrikhand', cursive";
       state.template.fxBold = true;
       state.template.fxOutline = false;
@@ -1307,11 +1302,62 @@
       state.template.bgColor = "#396148";
       state.template.borderColor = "#f5f2dc";
       state.template.textColor = "#f4b6c8";
-      state.template.title = "TICKET";
-      state.template.scriptOverlay = "archive";
-      state.template.brand = "OURstudio";
       state.template.fontFamily = "'Fraunces', serif";
       state.template.fxBold = true;
+      state.template.fxOutline = false;
+      state.template.fxCurved = false;
+    } else if (tplId === "receipt-note") {
+      state.template.presetId = "thermal-white";
+      state.template.bgColor = "#f9f8f3";
+      state.template.borderColor = "#ffffff";
+      state.template.textColor = "#1c1c1e";
+      state.template.fontFamily = "'JetBrains Mono', monospace";
+      state.template.fxBold = true;
+      state.template.fxOutline = false;
+      state.template.fxCurved = false;
+    } else if (tplId === "black-film") {
+      state.template.presetId = "black-film";
+      state.template.bgColor = "#111214";
+      state.template.borderColor = "#f2efe6";
+      state.template.textColor = "#f6b93b";
+      state.template.fontFamily = "'Great Vibes', cursive";
+      state.template.fxBold = false;
+      state.template.fxOutline = false;
+      state.template.fxCurved = false;
+    } else if (tplId === "korean-4cut") {
+      state.template.presetId = "bubble-pink";
+      state.template.bgColor = "#ffd6e4";
+      state.template.borderColor = "#ffffff";
+      state.template.textColor = "#d13f6e";
+      state.template.fontFamily = "'Pacifico', cursive";
+      state.template.fxBold = false;
+      state.template.fxOutline = false;
+      state.template.fxCurved = false;
+    } else if (tplId === "y2k-chrome") {
+      state.template.presetId = "ice-chrome";
+      state.template.bgColor = "#e1e9f2";
+      state.template.borderColor = "#ffffff";
+      state.template.textColor = "#2c3d59";
+      state.template.fontFamily = "'Space Grotesk', sans-serif";
+      state.template.fxBold = true;
+      state.template.fxOutline = true;
+      state.template.fxCurved = false;
+    } else if (tplId === "boarding-pass") {
+      state.template.presetId = "denim-pass";
+      state.template.bgColor = "#2e4d7a";
+      state.template.borderColor = "#fbf9f4";
+      state.template.textColor = "#1c2d4a";
+      state.template.fontFamily = "'Space Grotesk', sans-serif";
+      state.template.fxBold = true;
+      state.template.fxOutline = false;
+      state.template.fxCurved = false;
+    } else if (tplId === "holiday-lights") {
+      state.template.presetId = "starry-navy";
+      state.template.bgColor = "#121f3d";
+      state.template.borderColor = "#fffdf8";
+      state.template.textColor = "#ffe7a3";
+      state.template.fontFamily = "'Great Vibes', cursive";
+      state.template.fxBold = false;
       state.template.fxOutline = false;
       state.template.fxCurved = false;
     }
@@ -1328,7 +1374,7 @@
       btn.classList.toggle("is-active", btn.dataset.template === t.templateId);
     });
 
-    el.printModeRow.hidden = isClassic || t.templateId === "y2k-sticker";
+    el.printModeRow.hidden = isClassic;
     el.printModeRow.querySelectorAll(".mode-chip").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.printMode === t.printMode);
     });
