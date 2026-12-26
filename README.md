@@ -18,17 +18,6 @@ PRISM//BOOTH turns a webcam, virtual studio, or imported photos into a polished 
 - Share directly on supported mobile browsers
 - Run entirely in the browser with no account or server upload
 
-## Try it
-
-Open [`index.html`](index.html) directly in a modern browser, or serve the project locally:
-
-```bash
-python3 -m http.server 8000
-```
-
-Then visit [http://localhost:8000](http://localhost:8000).
-
-> Webcam access works on `localhost` and HTTPS origins. Grant camera permission when prompted.
 
 ## Capture flow
 
