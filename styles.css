@@ -680,8 +680,13 @@ html[data-world="noir"] .world-pill.is-active {
 
 .style-toggles-row .switch-chip {
   justify-content: center;
-  padding: 5px 4px;
-  font-size: 0.66rem;
+  gap: 4px;
+  padding: 5px 3px;
+  font-size: 0.62rem;
+}
+
+.style-toggles-row .switch-chip input {
+  margin: 0;
 }
 
 .film-slot.is-drop-hover {

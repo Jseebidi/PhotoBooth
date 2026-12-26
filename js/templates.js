@@ -137,12 +137,46 @@ window.BoothTemplates = (function () {
     ctx.closePath();
   }
 
-  // Per-render slot options (blankEmptySlots, onSlot), set by renderTemplate
+  // Per-render slot options (blankEmptySlots, onSlot, photoCache), set by renderTemplate
   let slotOptions = {};
 
   /** Tells the caller where a photo slot landed, including any rotation. */
   function reportSlot(ctx, index, x, y, w, h, radius) {
     slotOptions.onSlot?.({ index, x, y, w, h, radius, matrix: ctx.getTransform() });
+  }
+
+  /**
+   * Draws a photo through the film pipeline. With options.photoCache (a Map),
+   * each filtered photo is kept so repeat renders skip the per-pixel work.
+   */
+  function drawFilmPhoto(ctx, source, rect, filmStock, useGrain, useLeak) {
+    const cache = slotOptions.photoCache;
+    if (!cache) {
+      window.BoothRenderer.drawFilteredPhoto(ctx, source, rect, filmStock, useGrain, useLeak);
+      return;
+    }
+
+    const w = Math.max(1, Math.round(rect.w));
+    const h = Math.max(1, Math.round(rect.h));
+    const key = [filmStock.id, w, h, useGrain, useLeak].join("|");
+    if (!cache.has(source)) cache.set(source, new Map());
+    const versions = cache.get(source);
+    let filtered = versions.get(key);
+    if (!filtered) {
+      filtered = document.createElement("canvas");
+      filtered.width = w;
+      filtered.height = h;
+      window.BoothRenderer.drawFilteredPhoto(
+        filtered.getContext("2d"),
+        source,
+        { x: 0, y: 0, w, h },
+        filmStock,
+        useGrain,
+        useLeak
+      );
+      versions.set(key, filtered);
+    }
+    ctx.drawImage(filtered, rect.x, rect.y, rect.w, rect.h);
   }
 
   function drawPhotoSlot(ctx, source, x, y, w, h, radius, filmStock, useGrain, useLeak, slotNum) {
@@ -154,7 +188,7 @@ window.BoothTemplates = (function () {
     ctx.clip();
 
     if (source) {
-      window.BoothRenderer.drawFilteredPhoto(ctx, source, { x, y, w, h }, filmStock, useGrain, useLeak);
+      drawFilmPhoto(ctx, source, { x, y, w, h }, filmStock, useGrain, useLeak);
     } else {
       ctx.fillStyle = "#1d1f26";
       ctx.fillRect(x, y, w, h);
@@ -1481,7 +1515,7 @@ window.BoothTemplates = (function () {
         c.width = Math.max(1, Math.round(srcW * ratio));
         c.height = Math.max(1, Math.round(srcH * ratio));
       }
-      window.BoothRenderer.drawFilteredPhoto(
+      drawFilmPhoto(
         c.getContext("2d"),
         source,
         { x: 0, y: 0, w: c.width, h: c.height },
@@ -1522,7 +1556,11 @@ window.BoothTemplates = (function () {
       scale = 1,
     } = options;
 
-    slotOptions = { blankEmptySlots: options.blankEmptySlots, onSlot: options.onSlot };
+    slotOptions = {
+      blankEmptySlots: options.blankEmptySlots,
+      onSlot: options.onSlot,
+      photoCache: options.photoCache,
+    };
     const isDual = printMode === "dual";
     const totalW = isDual ? STRIP_W * 2 : STRIP_W;
     const totalH = STRIP_H;

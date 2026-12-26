@@ -483,7 +483,32 @@
     };
   }
 
+  // Colour-drag preview: at most one redraw per frame, reusing filtered photos
+  let colorPreviewFrame = 0;
+  let colorPreviewCache = null;
+
+  function scheduleColorPreview() {
+    cancelAnimationFrame(colorPreviewFrame);
+    colorPreviewFrame = requestAnimationFrame(() => {
+      colorPreviewFrame = 0;
+      if (state.template.templateId === "classic" || !Templates) return;
+      colorPreviewCache ??= new Map();
+      Templates.renderTemplate(el.liveProofCanvas, {
+        ...buildTemplateRenderOptions(0.34),
+        photoCache: colorPreviewCache,
+      });
+    });
+  }
+
+  function endColorPreview() {
+    cancelAnimationFrame(colorPreviewFrame);
+    colorPreviewFrame = 0;
+    colorPreviewCache = null;
+  }
+
   function renderProofWall() {
+    // A full render replaces any drag preview and drops its cached photos
+    endColorPreview();
     const tplId = state.template.templateId;
     if (tplId !== "classic" && Templates) {
       Templates.renderTemplate(el.liveProofCanvas, buildTemplateRenderOptions(0.34));
@@ -1484,7 +1509,12 @@
     });
 
     const bindTplColor = (input, key) => {
+      // Dragging only repaints the live preview; "change" does the full render
       input.addEventListener("input", () => {
+        state.template[key] = input.value;
+        scheduleColorPreview();
+      });
+      input.addEventListener("change", () => {
         state.template[key] = input.value;
         renderProofWall();
       });
