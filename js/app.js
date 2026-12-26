@@ -999,12 +999,13 @@
     });
   }
 
-  function buildFullResExportCanvas() {
+  function buildFullResExportCanvas(overrides = {}) {
     const out = document.createElement("canvas");
     if (state.template.templateId !== "classic" && Templates) {
       Templates.renderTemplate(out, {
         ...buildTemplateRenderOptions(1),
         fallbackSource: null,
+        ...overrides,
       });
       return out;
     }
@@ -1024,6 +1025,7 @@
       stickers: state.stickers,
       doodles: state.doodles,
       scale: 1,
+      ...overrides,
     });
     return out;
   }
@@ -1120,17 +1122,22 @@
     if (!silent) showToast("High-res PNG downloaded!");
   }
 
-  function downloadAnimatedGif() {
+  /** Same print as the PNG export, filled in photo by photo. */
+  function buildAnimatedGif() {
+    const slots = [];
+    const finished = buildFullResExportCanvas({ blankEmptySlots: true, onSlot: (slot) => slots.push(slot) });
+    const empty = buildFullResExportCanvas({ blankEmptySlots: true, photos: [] });
+    const order = [...new Set(slots.map((slot) => slot.index))].filter((index) => state.photos[index]);
+    return GifEncoder.encodeFrames(Renderer.buildStripGifFrames(finished, empty, slots, order));
+  }
+
+  async function downloadAnimatedGif() {
     if (!state.photos.length) return;
+    showToast("Creating GIF…");
+    // Let the message appear before the encoder takes over the page
+    await sleep(50);
     try {
-      const frames = Renderer.buildGifFrames(
-        state.photos,
-        getFilm(state.filmId),
-        state.grain,
-        state.leak,
-        state.eventName
-      );
-      const blob = GifEncoder.encodeFromCanvases(frames, 440);
+      const blob = buildAnimatedGif();
       const slug = (state.eventName || "prism-booth").toLowerCase().replace(/[^a-z0-9]+/g, "-");
       const filename = `${slug}-${String(state.sessionNo).padStart(3, "0")}.gif`;
 

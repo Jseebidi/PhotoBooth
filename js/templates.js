@@ -137,7 +137,18 @@ window.BoothTemplates = (function () {
     ctx.closePath();
   }
 
+  // Per-render slot options (blankEmptySlots, onSlot), set by renderTemplate
+  let slotOptions = {};
+
+  /** Tells the caller where a photo slot landed, including any rotation. */
+  function reportSlot(ctx, index, x, y, w, h, radius) {
+    slotOptions.onSlot?.({ index, x, y, w, h, radius, matrix: ctx.getTransform() });
+  }
+
   function drawPhotoSlot(ctx, source, x, y, w, h, radius, filmStock, useGrain, useLeak, slotNum) {
+    reportSlot(ctx, slotNum - 1, x, y, w, h, radius);
+    if (!source && slotOptions.blankEmptySlots) return;
+
     ctx.save();
     drawRoundedRectPath(ctx, x, y, w, h, radius);
     ctx.clip();
@@ -1439,28 +1450,41 @@ window.BoothTemplates = (function () {
   function renderLibraryStrip(ctx, cfg) {
     const base = getLibraryTemplate(cfg.templateId);
     const defaults = getLibraryDefaults(cfg.templateId);
+    const customBg = cfg.bgColor !== defaults.bgColor;
     const template = {
       ...base,
       // Keep the original gradient until the user picks another colour
-      background:
-        cfg.bgColor === defaults.bgColor
-          ? base.background
-          : { type: "solid", color: cfg.bgColor, texture: base.background.texture },
-      frameStyle: { ...base.frameStyle, borderColor: cfg.borderColor },
+      background: customBg
+        ? { type: "solid", color: cfg.bgColor, texture: base.background.texture }
+        : base.background,
+      frameStyle: {
+        ...base.frameStyle,
+        borderColor: cfg.borderColor,
+        photoBackground: customBg ? cfg.bgColor : base.frameStyle.photoBackground,
+      },
     };
 
     // Run photos through the app's film pipeline at exact slot size
     const photos = [];
     for (const slot of template.photoSlots) {
+      reportSlot(ctx, slot.photoIndex, slot.x, slot.y, slot.width, slot.height, template.frameStyle.cornerRadius);
       const source = cfg.photos[slot.photoIndex] || cfg.fallbackSource;
       if (!source) continue;
       const c = document.createElement("canvas");
       c.width = slot.width;
       c.height = slot.height;
+      if (slot.mode === "fit") {
+        // Keep the whole photo; the library centres it on the slot's matte
+        const srcW = source.videoWidth || source.width;
+        const srcH = source.videoHeight || source.height;
+        const ratio = Math.min(slot.width / srcW, slot.height / srcH);
+        c.width = Math.max(1, Math.round(srcW * ratio));
+        c.height = Math.max(1, Math.round(srcH * ratio));
+      }
       window.BoothRenderer.drawFilteredPhoto(
         c.getContext("2d"),
         source,
-        { x: 0, y: 0, w: slot.width, h: slot.height },
+        { x: 0, y: 0, w: c.width, h: c.height },
         cfg.filmStock,
         cfg.useGrain,
         cfg.useLeak
@@ -1498,6 +1522,7 @@ window.BoothTemplates = (function () {
       scale = 1,
     } = options;
 
+    slotOptions = { blankEmptySlots: options.blankEmptySlots, onSlot: options.onSlot };
     const isDual = printMode === "dual";
     const totalW = isDual ? STRIP_W * 2 : STRIP_W;
     const totalH = STRIP_H;

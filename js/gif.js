@@ -5,11 +5,32 @@
  */
 
 window.BoothGif = (function () {
+  const MAX_FLAT_COLORS = 24;
+
   /**
-   * Build an adaptive 256-color palette for a single RGBA frame using Median Cut
-   * over a 5-bit-per-channel (32x32x32) color histogram.
+   * Find colors that cover a visible share of the frame, such as the strip
+   * background, borders and text. They get exact palette entries.
+   * @returns {Map<number, number>} 0xRRGGBB color to palette index
    */
-  function buildAdaptivePalette(data, pixelCount) {
+  function findFlatColors(data, pixelCount) {
+    const counts = new Map();
+    for (let i = 0; i < pixelCount; i++) {
+      const p = i * 4;
+      const rgb = (data[p] << 16) | (data[p + 1] << 8) | data[p + 2];
+      counts.set(rgb, (counts.get(rgb) || 0) + 1);
+    }
+    const top = [...counts]
+      .filter(([, count]) => count > pixelCount * 0.002)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, MAX_FLAT_COLORS);
+    return new Map(top.map(([rgb], index) => [rgb, index]));
+  }
+
+  /**
+   * Build an adaptive 256-color palette for a single RGBA frame: flat colors first,
+   * then Median Cut over a 5-bit-per-channel (32x32x32) histogram of the rest.
+   */
+  function buildAdaptivePalette(data, pixelCount, flatColors) {
     const HIST_SIZE = 32768;
     const counts = new Uint32Array(HIST_SIZE);
     const sumR = new Uint32Array(HIST_SIZE);
@@ -21,6 +42,7 @@ window.BoothGif = (function () {
       const r = data[p];
       const g = data[p + 1];
       const b = data[p + 2];
+      if (flatColors.has((r << 16) | (g << 8) | b)) continue;
       const bin = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
       counts[bin]++;
       sumR[bin] += r;
@@ -41,9 +63,13 @@ window.BoothGif = (function () {
       }
     }
 
-    if (entries.length === 0) {
-      return new Uint8Array(256 * 3);
+    const palette = new Uint8Array(256 * 3);
+    for (const [rgb, index] of flatColors) {
+      palette[index * 3] = rgb >> 16;
+      palette[index * 3 + 1] = (rgb >> 8) & 0xff;
+      palette[index * 3 + 2] = rgb & 0xff;
     }
+    if (entries.length === 0) return palette;
 
     function createBox(items) {
       let minR = 255, maxR = 0;
@@ -72,7 +98,7 @@ window.BoothGif = (function () {
     }
 
     const boxes = [createBox(entries)];
-    while (boxes.length < 256) {
+    while (boxes.length < 256 - flatColors.size) {
       let bestIdx = -1;
       let bestScore = -1;
       for (let i = 0; i < boxes.length; i++) {
@@ -93,7 +119,8 @@ window.BoothGif = (function () {
 
       const halfTotal = box.total / 2;
       let acc = 0;
-      let splitAt = 1;
+      // If one heavy color at the end holds the majority, split it off
+      let splitAt = box.items.length - 1;
       for (let i = 0; i < box.items.length - 1; i++) {
         acc += box.items[i].count;
         if (acc >= halfTotal) {
@@ -106,9 +133,9 @@ window.BoothGif = (function () {
       boxes.push(createBox(box.items.slice(splitAt)));
     }
 
-    const palette = new Uint8Array(256 * 3);
     for (let i = 0; i < boxes.length; i++) {
       const items = boxes[i].items;
+      const slot = (flatColors.size + i) * 3;
       let tr = 0, tg = 0, tb = 0, tc = 0;
       for (let j = 0; j < items.length; j++) {
         const it = items[j];
@@ -117,9 +144,9 @@ window.BoothGif = (function () {
         tb += it.b * it.count;
         tc += it.count;
       }
-      palette[i * 3] = Math.round(tr / tc);
-      palette[i * 3 + 1] = Math.round(tg / tc);
-      palette[i * 3 + 2] = Math.round(tb / tc);
+      palette[slot] = Math.round(tr / tc);
+      palette[slot + 1] = Math.round(tg / tc);
+      palette[slot + 2] = Math.round(tb / tc);
     }
 
     return palette;
@@ -127,9 +154,9 @@ window.BoothGif = (function () {
 
   /**
    * Map RGBA pixels to palette indices using Floyd-Steinberg error-diffusion dithering
-   * and a memoized 15-bit nearest-color cache.
+   * and a memoized 15-bit nearest-color cache. Flat colors are copied without dithering.
    */
-  function quantizeWithDither(data, width, height, palette) {
+  function quantizeWithDither(data, width, height, palette, flatColors) {
     const count = width * height;
     const out = new Uint8Array(count);
     const cache = new Int16Array(32768);
@@ -174,6 +201,12 @@ window.BoothGif = (function () {
         const idx = rowOffset + x;
         const p = idx * 4;
         const eIdx = (x + 1) * 3;
+
+        const flatIdx = flatColors.get((data[p] << 16) | (data[p + 1] << 8) | data[p + 2]);
+        if (flatIdx !== undefined) {
+          out[idx] = flatIdx;
+          continue;
+        }
 
         const oldR = Math.max(0, Math.min(255, data[p] + errCurr[eIdx]));
         const oldG = Math.max(0, Math.min(255, data[p + 1] + errCurr[eIdx + 1]));
@@ -279,19 +312,39 @@ window.BoothGif = (function () {
     return outBytes;
   }
 
+  /** Smallest rectangle containing every pixel that differs between two RGBA frames. */
+  function findChangedRect(prev, next, width, height) {
+    const a = new Uint32Array(prev.buffer);
+    const b = new Uint32Array(next.buffer);
+    let left = width;
+    let right = -1;
+    let top = height;
+    let bottom = -1;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0, i = y * width; x < width; x++, i++) {
+        if (a[i] === b[i]) continue;
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        bottom = y;
+      }
+    }
+    if (right < 0) return { x: 0, y: 0, w: 1, h: 1 };
+    return { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
+  }
+
   /**
-   * Encode an array of HTMLCanvasElement frames into a Blob (image/gif)
-   * @param {HTMLCanvasElement[]} canvases
-   * @param {number} delayMs Delay per frame in milliseconds
+   * Encode canvases of equal size into an endlessly looping GIF. After the first
+   * frame only the changed area is stored, which keeps files small and fast.
+   * @param {{ canvas: HTMLCanvasElement, delayMs: number }[]} frames
    * @returns {Blob}
    */
-  function encodeFromCanvases(canvases, delayMs = 420) {
-    if (!canvases.length) {
+  function encodeFrames(frames) {
+    if (!frames.length) {
       throw new Error("No frames to encode");
     }
-    const width = canvases[0].width;
-    const height = canvases[0].height;
-    const delayCs = Math.max(2, Math.round(delayMs / 10));
+    const { width, height } = frames[0].canvas;
+    let previous = null;
 
     const bytes = [];
     const pushStr = (s) => {
@@ -316,23 +369,27 @@ window.BoothGif = (function () {
     bytes.push(0x00);
 
     // Frames
-    for (const canvas of canvases) {
+    for (const { canvas, delayMs } of frames) {
       const ctx = canvas.getContext("2d");
-      const imgData = ctx.getImageData(0, 0, width, height);
-      const localPalette = buildAdaptivePalette(imgData.data, width * height);
-      const indexed = quantizeWithDither(imgData.data, width, height, localPalette);
+      const full = ctx.getImageData(0, 0, width, height).data;
+      const rect = previous ? findChangedRect(previous, full, width, height) : { x: 0, y: 0, w: width, h: height };
+      previous = full;
+      const data = ctx.getImageData(rect.x, rect.y, rect.w, rect.h).data;
+      const flatColors = findFlatColors(data, rect.w * rect.h);
+      const localPalette = buildAdaptivePalette(data, rect.w * rect.h, flatColors);
+      const indexed = quantizeWithDither(data, rect.w, rect.h, localPalette, flatColors);
 
-      // Graphic Control Extension
+      // Graphic Control Extension (keep the previous frame underneath)
       bytes.push(0x21, 0xf9, 0x04, 0x04);
-      pushU16(delayCs);
+      pushU16(Math.max(2, Math.round(delayMs / 10)));
       bytes.push(0x00, 0x00);
 
       // Image Descriptor with Local Color Table (flag=1, size=7 => 256 entries)
       bytes.push(0x2c);
-      pushU16(0);
-      pushU16(0);
-      pushU16(width);
-      pushU16(height);
+      pushU16(rect.x);
+      pushU16(rect.y);
+      pushU16(rect.w);
+      pushU16(rect.h);
       bytes.push(0x87);
 
       // Local Color Table (768 bytes)
@@ -359,5 +416,5 @@ window.BoothGif = (function () {
     return new Blob([new Uint8Array(bytes)], { type: "image/gif" });
   }
 
-  return { encodeFromCanvases };
+  return { encodeFrames };
 })();

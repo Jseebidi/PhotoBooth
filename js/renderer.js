@@ -376,6 +376,8 @@ window.BoothRenderer = (function () {
       stickers = [],
       doodles = [],
       scale = 1,
+      blankEmptySlots = false,
+      onSlot,
     } = options;
 
     const geom = getLayoutGeometry(layoutId);
@@ -391,12 +393,15 @@ window.BoothRenderer = (function () {
 
     geom.slots.forEach((slot, idx) => {
       const photo = photos[idx] || fallbackSource;
-      ctx.fillStyle = "#16161a";
-      ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
+      onSlot?.({ index: idx, x: slot.x, y: slot.y, w: slot.w, h: slot.h, radius: 0, matrix: ctx.getTransform() });
+      if (photo || !blankEmptySlots) {
+        ctx.fillStyle = "#16161a";
+        ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
+      }
 
       if (photo) {
         drawFilteredPhoto(ctx, photo, slot, filmStock, useGrain, useLeak);
-      } else {
+      } else if (!blankEmptySlots) {
         ctx.fillStyle = "rgba(255,255,255,0.2)";
         ctx.font = "700 40px 'JetBrains Mono', monospace";
         ctx.textAlign = "center";
@@ -469,33 +474,94 @@ window.BoothRenderer = (function () {
     return geom;
   }
 
-  function buildGifFrames(photos, filmStock, useGrain, useLeak, eventName) {
-    const width = 480;
-    const height = 360;
-    return photos.map((photo, idx) => {
-      const c = document.createElement("canvas");
-      c.width = width;
-      c.height = height;
-      const ctx = c.getContext("2d");
-      drawFilteredPhoto(ctx, photo, { x: 0, y: 0, w: width, h: height }, filmStock, useGrain, useLeak);
+  // Largest GIF: a 2x6 strip becomes 400x1200, a dual 4x6 sheet 600x900
+  const GIF_MAX_W = 600;
+  const GIF_MAX_H = 1200;
+  const GIF_STEP_MS = 650;
+  const GIF_HOLD_MS = 2000;
 
-      ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
-      ctx.fillRect(14, height - 38, width - 28, 26);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "700 13px 'JetBrains Mono', monospace";
-      ctx.textBaseline = "middle";
-      ctx.textAlign = "left";
-      ctx.fillText(eventName || "PRISM//BOOTH", 22, height - 25);
-      ctx.textAlign = "right";
-      ctx.fillText(`${idx + 1}/${photos.length}`, width - 22, height - 25);
-      return c;
+  function traceSlot(ctx, slot, scale, grow) {
+    const m = slot.matrix;
+    const x = slot.x - grow;
+    const y = slot.y - grow;
+    const w = slot.w + grow * 2;
+    const h = slot.h + grow * 2;
+    const r = slot.radius > 0 ? Math.max(0, slot.radius + grow) : 0;
+    ctx.setTransform(m.a * scale, m.b * scale, m.c * scale, m.d * scale, m.e * scale, m.f * scale);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /**
+   * Animates a print being filled photo by photo, then holds the finished print.
+   * @param {HTMLCanvasElement} finished Full-size print with every photo
+   * @param {HTMLCanvasElement} empty Same print with no photos
+   * @param {object[]} slots Slots reported by the print renderer's onSlot
+   * @param {number[]} order Photo indexes to reveal, in order
+   * @returns {{ canvas: HTMLCanvasElement, delayMs: number }[]}
+   */
+  function buildStripGifFrames(finished, empty, slots, order) {
+    const scale = Math.min(1, GIF_MAX_W / finished.width, GIF_MAX_H / finished.height);
+
+    const width = Math.round(finished.width * scale);
+    const height = Math.round(finished.height * scale);
+
+    const drawScaled = (source) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(source, 0, 0, width, height);
+      return canvas;
+    };
+    const finalCanvas = drawScaled(finished);
+    const emptyCanvas = drawScaled(empty);
+
+    const frames = order.map((activeIndex, step) => {
+      const canvas = drawScaled(emptyCanvas);
+      const ctx = canvas.getContext("2d");
+      const revealed = order.slice(0, step + 1);
+
+      for (const slot of slots) {
+        if (!revealed.includes(slot.index)) continue;
+        ctx.save();
+        traceSlot(ctx, slot, scale, 1);
+        ctx.clip();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(finalCanvas, 0, 0);
+        ctx.restore();
+      }
+
+      // Highlight ring, light on dark so it shows up on any photo
+      for (const slot of slots) {
+        if (slot.index !== activeIndex) continue;
+        ctx.save();
+        traceSlot(ctx, slot, scale, -8);
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.lineWidth = 14;
+        ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 8;
+        ctx.stroke();
+        ctx.restore();
+      }
+      return { canvas, delayMs: GIF_STEP_MS };
     });
+
+    frames.push({ canvas: finalCanvas, delayMs: GIF_HOLD_MS });
+    return frames;
   }
 
   return {
     getLayoutGeometry,
     drawFilteredPhoto,
     renderPrint,
-    buildGifFrames,
+    buildStripGifFrames,
   };
 })();
