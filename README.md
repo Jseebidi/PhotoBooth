@@ -92,7 +92,7 @@ Use HTTPS or `localhost` for webcam access, especially when sharing the app beyo
     └── audio.js     # Synthesized shutter and interface sounds
 ```
 
-There is no build step or package installation. The app uses plain HTML, CSS, and JavaScript.
+Running the app needs no build step or package installation. The app uses plain HTML, CSS, and JavaScript.
 
 ## Customize
 
@@ -100,6 +100,11 @@ There is no build step or package installation. The app uses plain HTML, CSS, an
 - Adjust print geometry and canvas output in `js/renderer.js`
 - Change app behavior and UI state in `js/app.js`
 - Update the studio styling in `styles.css`
+- Edit the clean strip templates in `photostrip-templates/`, then rebuild the browser copy (needs Node.js):
+
+  ```bash
+  npx esbuild photostrip-templates/index.ts --bundle --format=iife --global-name=PhotostripLibrary --target=es2019 --outfile=js/photostrip-library.js "--banner:js=// GENERATED from photostrip-templates/ - do not edit. The rebuild command is in README.md."
+  ```
 
 The live print preview uses high-resolution canvas output, so exported prints remain crisp without sending image data anywhere.
 

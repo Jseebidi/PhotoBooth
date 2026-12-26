@@ -368,6 +368,8 @@
 
   function getActiveShotCount() {
     const tpl = state.template.templateId;
+    const libraryTemplate = Templates?.getLibraryTemplate(tpl);
+    if (libraryTemplate) return libraryTemplate.photoCount;
     if (tpl === "archive-ticket" || tpl === "boarding-pass") return 3;
     if (tpl === "y2k-sticker" || tpl === "vintage-cinema") return 4;
     return getLayout(state.layoutId).shots;
@@ -1279,7 +1281,14 @@
 
   function applyTemplateDefaults(tplId) {
     state.template.templateId = tplId;
-    if (tplId === "y2k-sticker") {
+    const libraryDefaults = Templates?.getLibraryDefaults(tplId);
+    if (libraryDefaults) {
+      Object.assign(state.template, libraryDefaults);
+      // Canvas text does not wait for web fonts, so redraw once they arrive
+      window.PhotostripLibrary.loadTemplateFonts(Templates.getLibraryTemplate(tplId))
+        .then(() => renderProofWall())
+        .catch(() => {});
+    } else if (tplId === "y2k-sticker") {
       state.template.presetId = "pink-gingham";
       state.template.bgColor = "#ff9ebb";
       state.template.borderColor = "#ffffff";
@@ -1369,6 +1378,7 @@
   function syncTemplateEditorUI() {
     const t = state.template;
     const isClassic = t.templateId === "classic";
+    const isLibrary = Boolean(Templates?.getLibraryTemplate(t.templateId));
 
     el.templateTabs.querySelectorAll(".tpl-tab").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.template === t.templateId);
@@ -1385,7 +1395,7 @@
 
     document.querySelectorAll("[data-slot-for]").forEach((node) => {
       const allowed = node.getAttribute("data-slot-for").split(" ");
-      node.hidden = isClassic || !allowed.includes(t.templateId);
+      node.hidden = isClassic || !allowed.includes(isLibrary ? "library" : t.templateId);
     });
 
     const textAccordion = document.querySelector(".text-editor-accordion");

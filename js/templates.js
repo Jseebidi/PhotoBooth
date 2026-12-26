@@ -4,6 +4,9 @@
  */
 
 window.BoothTemplates = (function () {
+  // Compiled from photostrip-templates/ (see the header of js/photostrip-library.js)
+  const Library = window.PhotostripLibrary;
+
   const STRIP_W = 600;
   const STRIP_H = 1800;
 
@@ -82,7 +85,32 @@ window.BoothTemplates = (function () {
     { id: "heart", label: "❤ Heart" },
   ];
 
+  function getLibraryTemplate(templateId) {
+    return Library ? Library.getTemplate(templateId) : undefined;
+  }
+
+  /** Editor starting values for a library template, or null for the other templates. */
+  function getLibraryDefaults(templateId) {
+    const tpl = getLibraryTemplate(templateId);
+    if (!tpl) return null;
+    const title = tpl.textSlots.find((slot) => slot.id === "title");
+    const fonts = title.fontFamily.split(",").map((name) => name.trim());
+    return {
+      presetId: tpl.id,
+      bgColor: tpl.background.type === "solid" ? tpl.background.color : tpl.background.stops[0].color,
+      borderColor: tpl.frameStyle.borderColor,
+      textColor: title.color,
+      // Same "'Name', generic" form as the font picker options
+      fontFamily: `${fonts[0]}, ${fonts[fonts.length - 1]}`,
+      fxBold: (title.fontWeight || 400) >= 600,
+      fxOutline: false,
+      fxCurved: false,
+    };
+  }
+
   function getPresetsForTemplate(templateId) {
+    const lib = getLibraryDefaults(templateId);
+    if (lib) return [{ id: templateId, name: "Original", bg: lib.bgColor, border: lib.borderColor, text: lib.textColor }];
     if (templateId === "vintage-cinema") return CINEMA_PRESETS;
     if (templateId === "archive-ticket") return ARCHIVE_PRESETS;
     if (templateId === "receipt-note") return RECEIPT_PRESETS;
@@ -1405,6 +1433,61 @@ window.BoothTemplates = (function () {
   }
 
   // =========================================================================
+  // Library Templates (photostrip-templates/)
+  // =========================================================================
+
+  function renderLibraryStrip(ctx, cfg) {
+    const base = getLibraryTemplate(cfg.templateId);
+    const defaults = getLibraryDefaults(cfg.templateId);
+    const template = {
+      ...base,
+      // Keep the original gradient until the user picks another colour
+      background:
+        cfg.bgColor === defaults.bgColor
+          ? base.background
+          : { type: "solid", color: cfg.bgColor, texture: base.background.texture },
+      frameStyle: { ...base.frameStyle, borderColor: cfg.borderColor },
+    };
+
+    // Run photos through the app's film pipeline at exact slot size
+    const photos = [];
+    for (const slot of template.photoSlots) {
+      const source = cfg.photos[slot.photoIndex] || cfg.fallbackSource;
+      if (!source) continue;
+      const c = document.createElement("canvas");
+      c.width = slot.width;
+      c.height = slot.height;
+      window.BoothRenderer.drawFilteredPhoto(
+        c.getContext("2d"),
+        source,
+        { x: 0, y: 0, w: slot.width, h: slot.height },
+        cfg.filmStock,
+        cfg.useGrain,
+        cfg.useLeak
+      );
+      photos[slot.photoIndex] = c;
+    }
+    Library.renderPhotostrip(ctx, template, photos);
+
+    // Captions use the app's text styling so Bold / Outline / Curved work
+    for (const slot of template.textSlots) {
+      const isTitle = slot.id === "title";
+      const customColor = cfg.textColor !== defaults.textColor;
+      drawStyledText(ctx, (cfg[slot.id] || "").trim(), slot.x, slot.y, {
+        font: isTitle ? cfg.fontFamily : slot.fontFamily,
+        size: slot.fontSize,
+        color: isTitle || customColor ? cfg.textColor : slot.color,
+        outlineColor: cfg.borderColor,
+        bold: isTitle && cfg.fxBold,
+        outline: isTitle && cfg.fxOutline,
+        curved: isTitle && cfg.fxCurved,
+        archRadius: 900,
+        maxWidth: slot.maxWidth,
+      });
+    }
+  }
+
+  // =========================================================================
   // Master Renderer (Single 2x6 or Dual 4x6 Print Layout)
   // =========================================================================
 
@@ -1427,7 +1510,8 @@ window.BoothTemplates = (function () {
     ctx.scale(scale, scale);
 
     const drawOne = () => {
-      if (templateId === "vintage-cinema") renderCinemaTicket(ctx, options);
+      if (getLibraryTemplate(templateId)) renderLibraryStrip(ctx, options);
+      else if (templateId === "vintage-cinema") renderCinemaTicket(ctx, options);
       else if (templateId === "archive-ticket") renderArchiveTicket(ctx, options);
       else if (templateId === "receipt-note") renderReceiptNote(ctx, options);
       else if (templateId === "black-film") renderBlackFilm(ctx, options);
@@ -1505,6 +1589,8 @@ window.BoothTemplates = (function () {
     LIGHTS_PRESETS,
     STICKER_LIST,
     getPresetsForTemplate,
+    getLibraryTemplate,
+    getLibraryDefaults,
     renderTemplate,
   };
 })();

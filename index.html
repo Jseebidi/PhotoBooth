@@ -101,6 +101,14 @@
             <button type="button" class="tpl-tab" data-template="y2k-chrome">Y2K Chrome</button>
             <button type="button" class="tpl-tab" data-template="boarding-pass">Boarding Pass</button>
             <button type="button" class="tpl-tab" data-template="holiday-lights">Fairy Lights</button>
+            <button type="button" class="tpl-tab" data-template="classic-white">Classic White</button>
+            <button type="button" class="tpl-tab" data-template="film-minimal">Film Minimal</button>
+            <button type="button" class="tpl-tab" data-template="midnight-navy">Midnight Navy</button>
+            <button type="button" class="tpl-tab" data-template="cream-celebration">Cream Celebration</button>
+            <button type="button" class="tpl-tab" data-template="playful-purple">Playful Purple</button>
+            <button type="button" class="tpl-tab" data-template="pastel-pink-card">Pastel Pink Card</button>
+            <button type="button" class="tpl-tab" data-template="fresh-lime">Fresh Lime</button>
+            <button type="button" class="tpl-tab" data-template="seasonal-evergreen">Seasonal Evergreen</button>
             <button type="button" class="tpl-tab" data-template="classic">Classic</button>
           </div>
 
@@ -153,7 +161,7 @@
           <details class="text-editor-accordion" open>
             <summary class="accordion-sum">Live Text &amp; Typography</summary>
             <div class="text-editor-body">
-              <div class="editor-field" data-slot-for="y2k-sticker vintage-cinema archive-ticket receipt-note black-film korean-4cut y2k-chrome boarding-pass holiday-lights">
+              <div class="editor-field" data-slot-for="y2k-sticker vintage-cinema archive-ticket receipt-note black-film korean-4cut y2k-chrome boarding-pass holiday-lights library">
                 <label for="tpl-title">Main Title (optional)</label>
                 <input type="text" id="tpl-title" maxlength="28" placeholder="Leave blank for clean strip" />
               </div>
@@ -165,12 +173,12 @@
                 <label for="tpl-bubble-tag">Top Bubble Tag</label>
                 <input type="text" id="tpl-bubble-tag" maxlength="16" placeholder="Optional tag" />
               </div>
-              <div class="editor-field-row" data-slot-for="vintage-cinema receipt-note boarding-pass">
+              <div class="editor-field-row" data-slot-for="vintage-cinema receipt-note boarding-pass library">
                 <div class="editor-field">
                   <label for="tpl-date">Date</label>
                   <input type="text" id="tpl-date" maxlength="22" placeholder="Optional date" />
                 </div>
-                <div class="editor-field">
+                <div class="editor-field" data-slot-for="vintage-cinema receipt-note boarding-pass">
                   <label for="tpl-time">Time / Gate</label>
                   <input type="text" id="tpl-time" maxlength="10" placeholder="Optional" />
                 </div>
@@ -555,6 +563,7 @@
   <script src="js/themes.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/gif.js"></script>
+  <script src="js/photostrip-library.js"></script>
   <script src="js/templates.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/app.js"></script>
