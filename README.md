@@ -1,2 +1,112 @@
-# PhotoBooth
-simple photobooth website
+# PRISM//BOOTH
+
+**A browser-based kinetic photo booth for parties, pop-ups, and just-for-fun portraits.**
+
+![PRISM//BOOTH studio interface](docs/prism-booth-preview.png)
+
+## What it does
+
+PRISM//BOOTH turns a webcam, virtual studio, or imported photos into a polished keepsake print.
+
+- Capture 1, 3, or 4-frame sequences with an adjustable countdown
+- Choose from 7 visual worlds and 8 analog-inspired film stocks
+- Print in 4-cut strip, 2×2 sheet, 3-act reel, or hero instant layouts
+- Personalize event titles, dates, print colors, and frame styles
+- Add stickers and freehand doodles after capture
+- Retake individual frames without starting the whole session over
+- Export a full-resolution PNG or animated GIF
+- Share directly on supported mobile browsers
+- Run entirely in the browser with no account or server upload
+
+## Try it
+
+Open [`index.html`](index.html) directly in a modern browser, or serve the project locally:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then visit [http://localhost:8000](http://localhost:8000).
+
+> Webcam access works on `localhost` and HTTPS origins. Grant camera permission when prompted.
+
+## Capture flow
+
+1. **Choose a source** — enable your webcam, launch the virtual studio, or import photos.
+2. **Set the look** — pick a world, film emulsion, layout, and frame style.
+3. **Take a sequence** — use **SHUTTER** or press `Space`.
+4. **Visit the darkroom** — retake frames, add stickers, or draw directly on the print.
+5. **Save or share** — download a PNG, create an animated GIF, or use the mobile share sheet.
+
+## Studio controls
+
+| Control | What it does |
+| --- | --- |
+| `Space` | Start or retake the configured capture sequence |
+| `M` | Toggle mirrored viewfinder and selfie captures |
+| `?` / Guide | Open the in-app studio guide |
+| `G` | Toggle the rule-of-thirds grid |
+| `F` | Cycle to the next film stock |
+| `←` / `→` | Change the print frame style |
+| `Esc` | Close an open modal |
+| Zoom | Preview the print at full scale |
+
+The settings panel also controls countdown length, camera input, screen flash, mirrored capture, kiosk auto-download, and the two-minute privacy wipe.
+
+## Visual worlds
+
+| World | Direction |
+| --- | --- |
+| Bauhaus Studio | Geometric blue and orange hardware lab |
+| Risograph Zine | Fluorescent indie print and halftone texture |
+| Tokyo Purikura | Holographic pastel arcade style |
+| Cyber CRT | Dark phosphor telemetry and scanlines |
+| Noir Darkroom | Silver gelatin, black, and red |
+| Matcha Press | Botanical editorial paper |
+| Custom Studio | Four-part user-defined palette |
+
+Each world includes recommended defaults, frame styles, stickers, and an overall visual theme.
+
+## Privacy
+
+The booth is designed for local use:
+
+- Photos stay in the browser and are not uploaded to a server
+- Session settings are saved in `localStorage`
+- Idle photos can be automatically wiped after two minutes
+- The end-of-session control clears the in-memory photo state
+
+Use HTTPS or `localhost` for webcam access, especially when sharing the app beyond a personal device.
+
+## Project structure
+
+```text
+.
+├── index.html       # App shell, controls, and modal markup
+├── styles.css       # Responsive studio UI and visual worlds
+└── js/
+    ├── app.js       # State, capture flow, UI, and exports
+    ├── themes.js    # Worlds, film stocks, layouts, and frame styles
+    ├── renderer.js  # Canvas rendering and print composition
+    ├── gif.js       # Dependency-free animated GIF encoder
+    └── audio.js     # Synthesized shutter and interface sounds
+```
+
+There is no build step or package installation. The app uses plain HTML, CSS, and JavaScript.
+
+## Customize
+
+- Edit visual themes and defaults in `js/themes.js`
+- Adjust print geometry and canvas output in `js/renderer.js`
+- Change app behavior and UI state in `js/app.js`
+- Update the studio styling in `styles.css`
+
+The live print preview uses high-resolution canvas output, so exported prints remain crisp without sending image data anywhere.
+
+## Browser support
+
+PRISM//BOOTH works best in current desktop and mobile versions of Chrome, Edge, Firefox, and Safari.
+
+- Camera access requires a secure context
+- GIF encoding is performed locally and may take longer for large prints
+- Native sharing availability depends on the browser and operating system
