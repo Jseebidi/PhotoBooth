@@ -371,8 +371,8 @@
     const libraryTemplate = Templates?.getLibraryTemplate(tpl);
     if (libraryTemplate) return libraryTemplate.photoCount;
     if (tpl === "archive-ticket" || tpl === "boarding-pass") return 3;
-    if (tpl === "y2k-sticker" || tpl === "vintage-cinema") return 4;
-    return getLayout(state.layoutId).shots;
+    if (tpl === "classic") return getLayout(state.layoutId).shots;
+    return 4;
   }
 
   function loadSingleFileIntoSlot(file, slotIndex) {
