@@ -483,6 +483,25 @@
     };
   }
 
+  function buildClassicRenderOptions(scale) {
+    return {
+      layoutId: state.layoutId,
+      stripStyle: STRIP_STYLES[state.stripIndex] || STRIP_STYLES[0],
+      filmStock: getFilm(state.filmId),
+      useGrain: state.grain,
+      useLeak: state.leak,
+      photos: state.photos,
+      fallbackSource: isDarkroomOpen() ? null : getActiveSourceElement(),
+      eventName: state.eventName,
+      eventSub: state.eventSub,
+      sessionNo: state.sessionNo,
+      customPalette: state.customPalette,
+      stickers: state.stickers,
+      doodles: state.doodles,
+      scale,
+    };
+  }
+
   // Colour-drag preview: at most one redraw per frame, reusing filtered photos
   let colorPreviewFrame = 0;
   let colorPreviewCache = null;
@@ -491,8 +510,14 @@
     cancelAnimationFrame(colorPreviewFrame);
     colorPreviewFrame = requestAnimationFrame(() => {
       colorPreviewFrame = 0;
-      if (state.template.templateId === "classic" || !Templates) return;
       colorPreviewCache ??= new Map();
+      if (state.template.templateId === "classic" || !Templates) {
+        Renderer.renderPrint(el.liveProofCanvas, {
+          ...buildClassicRenderOptions(0.62),
+          photoCache: colorPreviewCache,
+        });
+        return;
+      }
       Templates.renderTemplate(el.liveProofCanvas, {
         ...buildTemplateRenderOptions(0.34),
         photoCache: colorPreviewCache,
@@ -524,23 +549,7 @@
     el.stripStyleName.textContent = stripStyle.name;
     el.stripStyleDesc.textContent = stripStyle.desc;
 
-    const opts = {
-      layoutId: state.layoutId,
-      stripStyle,
-      filmStock: getFilm(state.filmId),
-      useGrain: state.grain,
-      useLeak: state.leak,
-      photos: state.photos,
-      fallbackSource: isDarkroomOpen() ? null : getActiveSourceElement(),
-      eventName: state.eventName,
-      eventSub: state.eventSub,
-      sessionNo: state.sessionNo,
-      customPalette: state.customPalette,
-      stickers: state.stickers,
-      doodles: state.doodles,
-      scale: 0.62,
-    };
-
+    const opts = buildClassicRenderOptions(0.62);
     Renderer.renderPrint(el.liveProofCanvas, opts);
 
     if (!el.modalPreview.hidden) {
@@ -1719,6 +1728,11 @@
 
     const bindColor = (input, key) => {
       input.addEventListener("input", () => {
+        state.customPalette[key] = input.value;
+        applyCustomCssVars();
+        scheduleColorPreview();
+      });
+      input.addEventListener("change", () => {
         state.customPalette[key] = input.value;
         applyCustomCssVars();
         saveSettings();

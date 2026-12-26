@@ -177,6 +177,32 @@ window.BoothRenderer = (function () {
     ctx.drawImage(off, rect.x, rect.y, rect.w, rect.h);
   }
 
+  /**
+   * Draws a photo through the film pipeline. With a cache (a Map), each
+   * filtered photo is kept so repeat renders skip the per-pixel work.
+   */
+  function drawFilmPhoto(ctx, source, rect, filmStock, useGrain, useLeak, cache) {
+    if (!cache) {
+      drawFilteredPhoto(ctx, source, rect, filmStock, useGrain, useLeak);
+      return;
+    }
+
+    const w = Math.max(1, Math.round(rect.w));
+    const h = Math.max(1, Math.round(rect.h));
+    const key = [filmStock.id, w, h, useGrain, useLeak].join("|");
+    if (!cache.has(source)) cache.set(source, new Map());
+    const versions = cache.get(source);
+    let filtered = versions.get(key);
+    if (!filtered) {
+      filtered = document.createElement("canvas");
+      filtered.width = w;
+      filtered.height = h;
+      drawFilteredPhoto(filtered.getContext("2d"), source, { x: 0, y: 0, w, h }, filmStock, useGrain, useLeak);
+      versions.set(key, filtered);
+    }
+    ctx.drawImage(filtered, rect.x, rect.y, rect.w, rect.h);
+  }
+
   function resolveStripColors(stripStyle, customPalette) {
     if (stripStyle.usesCustomPalette && customPalette) {
       return {
@@ -378,6 +404,7 @@ window.BoothRenderer = (function () {
       scale = 1,
       blankEmptySlots = false,
       onSlot,
+      photoCache,
     } = options;
 
     const geom = getLayoutGeometry(layoutId);
@@ -400,7 +427,7 @@ window.BoothRenderer = (function () {
       }
 
       if (photo) {
-        drawFilteredPhoto(ctx, photo, slot, filmStock, useGrain, useLeak);
+        drawFilmPhoto(ctx, photo, slot, filmStock, useGrain, useLeak, photoCache);
       } else if (!blankEmptySlots) {
         ctx.fillStyle = "rgba(255,255,255,0.2)";
         ctx.font = "700 40px 'JetBrains Mono', monospace";
@@ -560,7 +587,7 @@ window.BoothRenderer = (function () {
 
   return {
     getLayoutGeometry,
-    drawFilteredPhoto,
+    drawFilmPhoto,
     renderPrint,
     buildStripGifFrames,
   };

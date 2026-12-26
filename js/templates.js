@@ -145,40 +145,6 @@ window.BoothTemplates = (function () {
     slotOptions.onSlot?.({ index, x, y, w, h, radius, matrix: ctx.getTransform() });
   }
 
-  /**
-   * Draws a photo through the film pipeline. With options.photoCache (a Map),
-   * each filtered photo is kept so repeat renders skip the per-pixel work.
-   */
-  function drawFilmPhoto(ctx, source, rect, filmStock, useGrain, useLeak) {
-    const cache = slotOptions.photoCache;
-    if (!cache) {
-      window.BoothRenderer.drawFilteredPhoto(ctx, source, rect, filmStock, useGrain, useLeak);
-      return;
-    }
-
-    const w = Math.max(1, Math.round(rect.w));
-    const h = Math.max(1, Math.round(rect.h));
-    const key = [filmStock.id, w, h, useGrain, useLeak].join("|");
-    if (!cache.has(source)) cache.set(source, new Map());
-    const versions = cache.get(source);
-    let filtered = versions.get(key);
-    if (!filtered) {
-      filtered = document.createElement("canvas");
-      filtered.width = w;
-      filtered.height = h;
-      window.BoothRenderer.drawFilteredPhoto(
-        filtered.getContext("2d"),
-        source,
-        { x: 0, y: 0, w, h },
-        filmStock,
-        useGrain,
-        useLeak
-      );
-      versions.set(key, filtered);
-    }
-    ctx.drawImage(filtered, rect.x, rect.y, rect.w, rect.h);
-  }
-
   function drawPhotoSlot(ctx, source, x, y, w, h, radius, filmStock, useGrain, useLeak, slotNum) {
     reportSlot(ctx, slotNum - 1, x, y, w, h, radius);
     if (!source && slotOptions.blankEmptySlots) return;
@@ -188,7 +154,7 @@ window.BoothTemplates = (function () {
     ctx.clip();
 
     if (source) {
-      drawFilmPhoto(ctx, source, { x, y, w, h }, filmStock, useGrain, useLeak);
+      window.BoothRenderer.drawFilmPhoto(ctx, source, { x, y, w, h }, filmStock, useGrain, useLeak, slotOptions.photoCache);
     } else {
       ctx.fillStyle = "#1d1f26";
       ctx.fillRect(x, y, w, h);
@@ -1515,13 +1481,14 @@ window.BoothTemplates = (function () {
         c.width = Math.max(1, Math.round(srcW * ratio));
         c.height = Math.max(1, Math.round(srcH * ratio));
       }
-      drawFilmPhoto(
+      window.BoothRenderer.drawFilmPhoto(
         c.getContext("2d"),
         source,
         { x: 0, y: 0, w: c.width, h: c.height },
         cfg.filmStock,
         cfg.useGrain,
-        cfg.useLeak
+        cfg.useLeak,
+        cfg.photoCache
       );
       photos[slot.photoIndex] = c;
     }
