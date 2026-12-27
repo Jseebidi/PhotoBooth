@@ -1484,6 +1484,8 @@ html[data-world="noir"] .world-pill.is-active {
 #modal-strip-canvas {
   max-height: 55vh;
   width: auto;
+  min-width: 0;
+  object-fit: contain;
   border-radius: 6px;
 }
 

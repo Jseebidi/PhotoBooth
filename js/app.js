@@ -469,9 +469,9 @@
     return null;
   }
 
-  function buildTemplateRenderOptions(scale) {
+  function buildTemplateRenderOptions(scale, template = state.template) {
     return {
-      ...state.template,
+      ...template,
       filmStock: getFilm(state.filmId),
       useGrain: state.grain,
       useLeak: state.leak,
@@ -537,11 +537,7 @@
     const tplId = state.template.templateId;
     if (tplId !== "classic" && Templates) {
       Templates.renderTemplate(el.liveProofCanvas, buildTemplateRenderOptions(0.34));
-      if (!el.modalPreview.hidden) {
-        Templates.renderTemplate(el.modalStripCanvas, buildTemplateRenderOptions(0.3));
-        el.modalStripCounter.textContent = "300 DPI";
-        el.modalStripName.textContent = tplId.toUpperCase();
-      }
+      renderProofModal();
       return;
     }
 
@@ -549,14 +545,51 @@
     el.stripStyleName.textContent = stripStyle.name;
     el.stripStyleDesc.textContent = stripStyle.desc;
 
-    const opts = buildClassicRenderOptions(0.62);
-    Renderer.renderPrint(el.liveProofCanvas, opts);
+    Renderer.renderPrint(el.liveProofCanvas, buildClassicRenderOptions(0.62));
+    renderProofModal();
+  }
 
-    if (!el.modalPreview.hidden) {
-      Renderer.renderPrint(el.modalStripCanvas, { ...opts, scale: 0.56 });
-      el.modalStripCounter.textContent = `${state.stripIndex + 1} of ${STRIP_STYLES.length}`;
-      el.modalStripName.textContent = stripStyle.name;
+  // =========================================================================
+  // Full-Scale Proof modal: browse templates, commit only on "Use this frame"
+  // =========================================================================
+
+  // The template tabs define which templates exist and their order
+  const TEMPLATE_IDS = [...el.templateTabs.querySelectorAll(".tpl-tab")].map((btn) => btn.dataset.template);
+  let proofIndex = 0;
+
+  function openProofModal() {
+    proofIndex = Math.max(0, TEMPLATE_IDS.indexOf(state.template.templateId));
+    openModal(el.modalPreview);
+    renderProofModal();
+  }
+
+  function renderProofModal() {
+    if (el.modalPreview.hidden) return;
+    const tplId = TEMPLATE_IDS[proofIndex];
+    if (tplId === "classic" || !Templates) {
+      Renderer.renderPrint(el.modalStripCanvas, buildClassicRenderOptions(0.56));
+    } else {
+      // The applied template keeps the guest's edits; others show their defaults
+      const template =
+        tplId === state.template.templateId
+          ? state.template
+          : { ...state.template, templateId: tplId, ...getTemplateDefaults(tplId) };
+      Templates.renderTemplate(el.modalStripCanvas, buildTemplateRenderOptions(0.3, template));
     }
+    el.modalStripCounter.textContent = "300 DPI";
+    el.modalStripName.textContent = tplId.toUpperCase();
+  }
+
+  function cycleProofTemplate(delta) {
+    proofIndex = (proofIndex + delta + TEMPLATE_IDS.length) % TEMPLATE_IDS.length;
+    renderProofModal();
+    loadTemplateFonts(TEMPLATE_IDS[proofIndex], renderProofModal);
+  }
+
+  function useProofTemplate() {
+    const tplId = TEMPLATE_IDS[proofIndex];
+    closeModal(el.modalPreview);
+    if (tplId !== state.template.templateId) applyTemplateDefaults(tplId);
   }
 
   function cycleStripStyle(delta) {
@@ -1307,7 +1340,8 @@
         <p><kbd>M</kbd> — Toggle mirror mode</p>
         <p><kbd>F</kbd> — Cycle film emulsions</p>
         <p><kbd>G</kbd> — Toggle 3×3 viewfinder grid</p>
-        <p><kbd>←</kbd> / <kbd>→</kbd> — Switch print border styles</p>
+        <p><kbd>←</kbd> / <kbd>→</kbd> — Switch print border styles, or templates in the Full-Scale Proof</p>
+        <p><kbd>Esc</kbd> — Close the open window</p>
       `;
     } else {
       el.modalInfoTitle.textContent = "PRISM//BOOTH Studio Guide";
@@ -1320,97 +1354,116 @@
     openModal(el.modalInfo);
   }
 
+  const TEMPLATE_DEFAULTS = {
+    "y2k-sticker": {
+      presetId: "pink-gingham",
+      bgColor: "#ff9ebb",
+      borderColor: "#ffffff",
+      textColor: "#ffffff",
+      fontFamily: "'Shrikhand', cursive",
+      fxBold: true,
+      fxOutline: true,
+      fxCurved: true,
+    },
+    "vintage-cinema": {
+      presetId: "navy-cinema",
+      bgColor: "#254673",
+      borderColor: "#fcf6ea",
+      textColor: "#7a2323",
+      fontFamily: "'Shrikhand', cursive",
+      fxBold: true,
+      fxOutline: false,
+      fxCurved: true,
+    },
+    "archive-ticket": {
+      presetId: "forest-archive",
+      bgColor: "#396148",
+      borderColor: "#f5f2dc",
+      textColor: "#f4b6c8",
+      fontFamily: "'Fraunces', serif",
+      fxBold: true,
+      fxOutline: false,
+      fxCurved: false,
+    },
+    "receipt-note": {
+      presetId: "thermal-white",
+      bgColor: "#f9f8f3",
+      borderColor: "#ffffff",
+      textColor: "#1c1c1e",
+      fontFamily: "'JetBrains Mono', monospace",
+      fxBold: true,
+      fxOutline: false,
+      fxCurved: false,
+    },
+    "black-film": {
+      presetId: "black-film",
+      bgColor: "#111214",
+      borderColor: "#f2efe6",
+      textColor: "#f6b93b",
+      fontFamily: "'Great Vibes', cursive",
+      fxBold: false,
+      fxOutline: false,
+      fxCurved: false,
+    },
+    "korean-4cut": {
+      presetId: "bubble-pink",
+      bgColor: "#ffd6e4",
+      borderColor: "#ffffff",
+      textColor: "#d13f6e",
+      fontFamily: "'Pacifico', cursive",
+      fxBold: false,
+      fxOutline: false,
+      fxCurved: false,
+    },
+    "y2k-chrome": {
+      presetId: "ice-chrome",
+      bgColor: "#e1e9f2",
+      borderColor: "#ffffff",
+      textColor: "#2c3d59",
+      fontFamily: "'Space Grotesk', sans-serif",
+      fxBold: true,
+      fxOutline: true,
+      fxCurved: false,
+    },
+    "boarding-pass": {
+      presetId: "denim-pass",
+      bgColor: "#2e4d7a",
+      borderColor: "#fbf9f4",
+      textColor: "#1c2d4a",
+      fontFamily: "'Space Grotesk', sans-serif",
+      fxBold: true,
+      fxOutline: false,
+      fxCurved: false,
+    },
+    "holiday-lights": {
+      presetId: "starry-navy",
+      bgColor: "#121f3d",
+      borderColor: "#fffdf8",
+      textColor: "#ffe7a3",
+      fontFamily: "'Great Vibes', cursive",
+      fxBold: false,
+      fxOutline: false,
+      fxCurved: false,
+    },
+  };
+
+  /** Starting look of a template; empty for "classic", which has its own controls. */
+  function getTemplateDefaults(tplId) {
+    return Templates?.getLibraryDefaults(tplId) || TEMPLATE_DEFAULTS[tplId] || {};
+  }
+
+  /** Canvas text does not wait for web fonts, so redraw once they arrive. */
+  function loadTemplateFonts(tplId, redraw) {
+    const libraryTemplate = Templates?.getLibraryTemplate(tplId);
+    const pending = libraryTemplate
+      ? window.PhotostripLibrary.loadTemplateFonts(libraryTemplate)
+      : document.fonts.load(`40px ${getTemplateDefaults(tplId).fontFamily || "sans-serif"}`);
+    pending.then(redraw).catch(() => {});
+  }
+
   function applyTemplateDefaults(tplId) {
-    state.template.templateId = tplId;
-    const libraryDefaults = Templates?.getLibraryDefaults(tplId);
-    if (libraryDefaults) {
-      Object.assign(state.template, libraryDefaults);
-      // Canvas text does not wait for web fonts, so redraw once they arrive
-      window.PhotostripLibrary.loadTemplateFonts(Templates.getLibraryTemplate(tplId))
-        .then(() => renderProofWall())
-        .catch(() => {});
-    } else if (tplId === "y2k-sticker") {
-      state.template.presetId = "pink-gingham";
-      state.template.bgColor = "#ff9ebb";
-      state.template.borderColor = "#ffffff";
-      state.template.textColor = "#ffffff";
-      state.template.fontFamily = "'Shrikhand', cursive";
-      state.template.fxBold = true;
-      state.template.fxOutline = true;
-      state.template.fxCurved = true;
-    } else if (tplId === "vintage-cinema") {
-      state.template.presetId = "navy-cinema";
-      state.template.bgColor = "#254673";
-      state.template.borderColor = "#fcf6ea";
-      state.template.textColor = "#7a2323";
-      state.template.fontFamily = "'Shrikhand', cursive";
-      state.template.fxBold = true;
-      state.template.fxOutline = false;
-      state.template.fxCurved = true;
-    } else if (tplId === "archive-ticket") {
-      state.template.presetId = "forest-archive";
-      state.template.bgColor = "#396148";
-      state.template.borderColor = "#f5f2dc";
-      state.template.textColor = "#f4b6c8";
-      state.template.fontFamily = "'Fraunces', serif";
-      state.template.fxBold = true;
-      state.template.fxOutline = false;
-      state.template.fxCurved = false;
-    } else if (tplId === "receipt-note") {
-      state.template.presetId = "thermal-white";
-      state.template.bgColor = "#f9f8f3";
-      state.template.borderColor = "#ffffff";
-      state.template.textColor = "#1c1c1e";
-      state.template.fontFamily = "'JetBrains Mono', monospace";
-      state.template.fxBold = true;
-      state.template.fxOutline = false;
-      state.template.fxCurved = false;
-    } else if (tplId === "black-film") {
-      state.template.presetId = "black-film";
-      state.template.bgColor = "#111214";
-      state.template.borderColor = "#f2efe6";
-      state.template.textColor = "#f6b93b";
-      state.template.fontFamily = "'Great Vibes', cursive";
-      state.template.fxBold = false;
-      state.template.fxOutline = false;
-      state.template.fxCurved = false;
-    } else if (tplId === "korean-4cut") {
-      state.template.presetId = "bubble-pink";
-      state.template.bgColor = "#ffd6e4";
-      state.template.borderColor = "#ffffff";
-      state.template.textColor = "#d13f6e";
-      state.template.fontFamily = "'Pacifico', cursive";
-      state.template.fxBold = false;
-      state.template.fxOutline = false;
-      state.template.fxCurved = false;
-    } else if (tplId === "y2k-chrome") {
-      state.template.presetId = "ice-chrome";
-      state.template.bgColor = "#e1e9f2";
-      state.template.borderColor = "#ffffff";
-      state.template.textColor = "#2c3d59";
-      state.template.fontFamily = "'Space Grotesk', sans-serif";
-      state.template.fxBold = true;
-      state.template.fxOutline = true;
-      state.template.fxCurved = false;
-    } else if (tplId === "boarding-pass") {
-      state.template.presetId = "denim-pass";
-      state.template.bgColor = "#2e4d7a";
-      state.template.borderColor = "#fbf9f4";
-      state.template.textColor = "#1c2d4a";
-      state.template.fontFamily = "'Space Grotesk', sans-serif";
-      state.template.fxBold = true;
-      state.template.fxOutline = false;
-      state.template.fxCurved = false;
-    } else if (tplId === "holiday-lights") {
-      state.template.presetId = "starry-navy";
-      state.template.bgColor = "#121f3d";
-      state.template.borderColor = "#fffdf8";
-      state.template.textColor = "#ffe7a3";
-      state.template.fontFamily = "'Great Vibes', cursive";
-      state.template.fxBold = false;
-      state.template.fxOutline = false;
-      state.template.fxCurved = false;
-    }
+    Object.assign(state.template, { templateId: tplId }, getTemplateDefaults(tplId));
+    loadTemplateFonts(tplId, renderProofWall);
     syncTemplateEditorUI();
     renderFilmstripTray();
     renderProofWall();
@@ -1620,14 +1673,11 @@
 
     document.getElementById("btn-strip-prev").addEventListener("click", () => cycleStripStyle(-1));
     document.getElementById("btn-strip-next").addEventListener("click", () => cycleStripStyle(1));
-    document.getElementById("modal-strip-prev").addEventListener("click", () => cycleStripStyle(-1));
-    document.getElementById("modal-strip-next").addEventListener("click", () => cycleStripStyle(1));
+    document.getElementById("modal-strip-prev").addEventListener("click", () => cycleProofTemplate(-1));
+    document.getElementById("modal-strip-next").addEventListener("click", () => cycleProofTemplate(1));
 
-    document.getElementById("btn-enlarge-strip").addEventListener("click", () => {
-      openModal(el.modalPreview);
-      renderProofWall();
-    });
-    document.getElementById("btn-use-this-strip").addEventListener("click", () => closeModal(el.modalPreview));
+    document.getElementById("btn-enlarge-strip").addEventListener("click", openProofModal);
+    document.getElementById("btn-use-this-strip").addEventListener("click", useProofTemplate);
 
     el.btnShutter.addEventListener("click", () => {
       AudioFX.playLever();
@@ -1782,6 +1832,12 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      if (!el.modalPreview.hidden && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        cycleProofTemplate(e.key === "ArrowLeft" ? -1 : 1);
+        return;
+      }
+
       const tag = document.activeElement?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
