@@ -98,7 +98,6 @@ Running the app needs no build step or package installation. The app uses plain 
 The live print preview uses high-resolution canvas output, so exported prints remain crisp without sending image data anywhere.
 
 ## Browser support
-
 PRISM//BOOTH works best in current desktop and mobile versions of Chrome, Edge, Firefox, and Safari.
 
 - Camera access requires a secure context
