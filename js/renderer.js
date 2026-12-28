@@ -624,7 +624,8 @@ window.BoothRenderer = (function () {
   const GIF_MAX_W = 600;
   const GIF_MAX_H = 1200;
   const GIF_STEP_MS = 650;
-  const GIF_HOLD_MS = 2000;
+  const GIF_HOLD_MS = 1500;
+  const GIF_EMPTY_MS = 450;
 
   function traceSlot(ctx, slot, scale, grow) {
     const m = slot.matrix;
@@ -644,7 +645,10 @@ window.BoothRenderer = (function () {
   }
 
   /**
-   * Animates a print being filled photo by photo, then holds the finished print.
+   * Shows the finished print, clears it, then fills it photo by photo, looping
+   * back to the finished print. It starts finished because photo apps use the
+   * first frame as the thumbnail, and clearing it keeps a one-photo print moving.
+   * Every frame has its own canvas.
    * @param {HTMLCanvasElement} finished Full-size print with every photo
    * @param {HTMLCanvasElement} empty Same print with no photos
    * @param {object[]} slots Slots reported by the print renderer's onSlot
@@ -669,7 +673,7 @@ window.BoothRenderer = (function () {
     const finalCanvas = drawScaled(finished);
     const emptyCanvas = drawScaled(empty);
 
-    const frames = order.map((activeIndex, step) => {
+    const reveals = order.map((activeIndex, step) => {
       const canvas = drawScaled(emptyCanvas);
       const ctx = canvas.getContext("2d");
       const revealed = order.slice(0, step + 1);
@@ -700,8 +704,11 @@ window.BoothRenderer = (function () {
       return { canvas, delayMs: GIF_STEP_MS };
     });
 
-    frames.push({ canvas: finalCanvas, delayMs: GIF_HOLD_MS });
-    return frames;
+    return [
+      { canvas: finalCanvas, delayMs: GIF_HOLD_MS },
+      { canvas: emptyCanvas, delayMs: GIF_EMPTY_MS },
+      ...reveals,
+    ];
   }
 
   return {

@@ -176,6 +176,8 @@
     modalInfoTitle: document.getElementById("modal-info-title"),
     modalInfoBody: document.getElementById("modal-info-body"),
     modalSavePrint: document.getElementById("modal-save-print"),
+    modalSaveTitle: document.getElementById("modal-save-title"),
+    saveModalHint: document.getElementById("save-modal-hint"),
     savePreviewImg: document.getElementById("save-preview-img"),
     saveDirectLink: document.getElementById("save-direct-link"),
     btnModalShare: document.getElementById("btn-modal-share"),
@@ -1234,6 +1236,15 @@
       navigator.canShare({ files: [new File([blob], filename, { type: blob.type })] })
     );
     el.btnModalShare.hidden = !canNativeShare;
+
+    const kind = blob.type === "image/gif" ? "GIF" : "photo";
+    el.modalSaveTitle.textContent = `Save your ${kind}`;
+    el.saveDirectLink.textContent = `Download ${kind}`;
+    el.btnModalShare.textContent = `Share or save ${kind}`;
+    el.savePreviewImg.alt = kind === "GIF" ? "Animated preview of your photostrip" : "Your finished photostrip";
+    el.saveModalHint.textContent = canNativeShare
+      ? `Tap “Share or save ${kind}”, or press and hold the picture to save it.`
+      : `Tap “Download ${kind}”, or press and hold the picture to save it.`;
     openModal(el.modalSavePrint);
   }
 
@@ -1241,11 +1252,8 @@
     const file = new File([blob], filename, { type: blob.type || "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({
-          title: state.eventName || "PrismBooth Print",
-          text: "Fresh from PrismBooth!",
-          files: [file],
-        });
+        // Only the file: added text can stop iOS offering to save it to Photos
+        await navigator.share({ files: [file] });
         showToast("Shared!");
         return true;
       } catch (err) {
@@ -1278,7 +1286,12 @@
     const finished = buildFullResExportCanvas({ blankEmptySlots: true, onSlot: (slot) => slots.push(slot) });
     const empty = buildFullResExportCanvas({ blankEmptySlots: true, photos: [] });
     const order = [...new Set(slots.map((slot) => slot.index))].filter((index) => state.photos[index]);
-    return GifEncoder.encodeFrames(Renderer.buildStripGifFrames(finished, empty, slots, order));
+    const frames = Renderer.buildStripGifFrames(finished, empty, slots, order);
+    const blob = GifEncoder.encodeFrames(frames);
+    console.info(`PrismBooth GIF: ${frames.length} frames, ${Math.round(blob.size / 1024)} KB, ${blob.type}`);
+    // Phones cap total canvas memory, so give it back now rather than waiting for cleanup
+    for (const canvas of [finished, empty, ...frames.map((frame) => frame.canvas)]) canvas.width = canvas.height = 0;
+    return blob;
   }
 
   async function downloadAnimatedGif() {
@@ -1299,8 +1312,9 @@
 
       triggerBlobDownload(blob, filename);
       showToast("Animated GIF exported!");
-    } catch {
-      showToast("Could not encode GIF.");
+    } catch (err) {
+      console.error("PrismBooth GIF failed", err);
+      showToast("Could not make the GIF. Please try again.");
     }
   }
 
@@ -1865,8 +1879,10 @@
     document.getElementById("btn-download-png").addEventListener("click", () => downloadPngPrint(false));
     document.getElementById("btn-download-gif").addEventListener("click", downloadAnimatedGif);
     document.getElementById("btn-share-print").addEventListener("click", sharePrint);
-    el.btnModalShare.addEventListener("click", () => {
-      if (activeSaveBlob) shareFileWithSheet(activeSaveBlob, activeSaveFilename);
+    el.btnModalShare.addEventListener("click", async () => {
+      if (!activeSaveBlob) return;
+      const shared = await shareFileWithSheet(activeSaveBlob, activeSaveFilename);
+      if (!shared) triggerBlobDownload(activeSaveBlob, activeSaveFilename);
     });
     setupPrintCanvasInteraction();
 
