@@ -1,5 +1,5 @@
 /**
- * PRISM//BOOTH — 300 DPI Photostrip Template Engine
+ * PrismBooth — 300 DPI Photostrip Template Engine
  * Single 2x6 Strip: 600x1800 px | Dual 4x6 Print: 1200x1800 px
  */
 
@@ -75,14 +75,14 @@ window.BoothTemplates = (function () {
   ];
 
   const STICKER_LIST = [
-    { id: "sparkles", label: "✨ Sparkles" },
-    { id: "smiley", label: "☺ Smiley" },
-    { id: "vinyl", label: "💿 Vinyl" },
-    { id: "lightning", label: "⚡ Bolt" },
-    { id: "daisy", label: "🌼 Daisy" },
-    { id: "mushroom", label: "🍄 Shroom" },
-    { id: "bubble", label: "💬 Tag" },
-    { id: "heart", label: "❤ Heart" },
+    { id: "sparkles", emoji: "✨", name: "Sparkles" },
+    { id: "smiley", emoji: "🙂", name: "Smiley" },
+    { id: "vinyl", emoji: "💿", name: "Vinyl" },
+    { id: "lightning", emoji: "⚡", name: "Bolt" },
+    { id: "daisy", emoji: "🌼", name: "Daisy" },
+    { id: "mushroom", emoji: "🍄", name: "Mushroom" },
+    { id: "bubble", emoji: "💬", name: "Bubble tag", hint: "Bubble tag. Shows once you add its text in the Text tab" },
+    { id: "heart", emoji: "❤️", name: "Heart" },
   ];
 
   function getLibraryTemplate(templateId) {
@@ -139,6 +139,24 @@ window.BoothTemplates = (function () {
 
   // Per-render slot options (blankEmptySlots, onSlot, photoCache), set by renderTemplate
   let slotOptions = {};
+  // Guest's Font Size setting for the current render
+  let fontScale = 1;
+
+  /** Text centred on the strip between two heights; wraps and shrinks to stay inside. */
+  function drawText(ctx, text, top, bottom, style) {
+    const { x = STRIP_W / 2, maxWidth = 500, bold, outline, curved, archRadius, ...rest } = style;
+    window.BoothRenderer.drawFittedText(ctx, text, { x, top, bottom, maxWidth }, {
+      ...rest,
+      fontScale,
+      weight: rest.weight ?? (bold ? 700 : 400),
+      outlineColor: outline ? rest.outlineColor : null,
+      archRadius: curved ? archRadius : 0,
+    });
+  }
+
+  const hasText = (value) => Boolean((value || "").trim());
+  const MONO = "'JetBrains Mono', monospace";
+  const GROTESK = "'Space Grotesk', sans-serif";
 
   /** Tells the caller where a photo slot landed, including any rotation. */
   function reportSlot(ctx, index, x, y, w, h, radius) {
@@ -167,75 +185,6 @@ window.BoothTemplates = (function () {
     ctx.restore();
   }
 
-  function drawStyledText(ctx, text, cx, cy, options) {
-    const {
-      font = "'Shrikhand', cursive",
-      size = 56,
-      color = "#ffffff",
-      outlineColor = "#2c1810",
-      bold = true,
-      outline = true,
-      curved = false,
-      tilt = 0,
-      archRadius = 380,
-      maxWidth = 520,
-    } = options;
-
-    if (!text) return;
-    const weight = bold ? "700" : "400";
-    ctx.save();
-    ctx.font = `${weight} ${size}px ${font}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    if (curved) {
-      const chars = Array.from(text);
-      const widths = chars.map((ch) => ctx.measureText(ch).width);
-      const totalW = widths.reduce((a, b) => a + b, 0);
-      const scaleFit = totalW > maxWidth ? maxWidth / totalW : 1;
-      const effSize = Math.round(size * scaleFit);
-      ctx.font = `${weight} ${effSize}px ${font}`;
-      const scaledWidths = chars.map((ch) => ctx.measureText(ch).width);
-      const scaledTotal = scaledWidths.reduce((a, b) => a + b, 0);
-
-      const totalAngle = scaledTotal / archRadius;
-      let angle = -totalAngle / 2;
-
-      ctx.translate(cx, cy + archRadius);
-      for (let i = 0; i < chars.length; i++) {
-        const cw = scaledWidths[i];
-        const charAngle = cw / archRadius;
-        const midAngle = angle + charAngle / 2;
-        ctx.save();
-        ctx.rotate(midAngle);
-        ctx.translate(0, -archRadius);
-        if (outline) {
-          ctx.lineWidth = Math.max(4, effSize * 0.14);
-          ctx.lineJoin = "round";
-          ctx.strokeStyle = outlineColor;
-          ctx.strokeText(chars[i], 0, 0);
-        }
-        ctx.fillStyle = color;
-        ctx.fillText(chars[i], 0, 0);
-        ctx.restore();
-        angle += charAngle;
-      }
-    } else {
-      ctx.translate(cx, cy);
-      if (tilt) ctx.rotate(tilt);
-      if (outline) {
-        ctx.lineWidth = Math.max(4, size * 0.14);
-        ctx.lineJoin = "round";
-        ctx.strokeStyle = outlineColor;
-        ctx.strokeText(text, 0, 0, maxWidth);
-      }
-      ctx.fillStyle = color;
-      ctx.fillText(text, 0, 0, maxWidth);
-    }
-
-    ctx.restore();
-  }
-
   // =========================================================================
   // Template 1: Retro / Y2K Sticker Strip (4-Photo Vertical)
   // =========================================================================
@@ -243,9 +192,10 @@ window.BoothTemplates = (function () {
   function drawY2KBackground(ctx, presetId, baseBg) {
     ctx.save();
     if (presetId === "retro-wave") {
-      ctx.fillStyle = "#0e747a";
+      const base = baseBg || "#0e747a";
+      ctx.fillStyle = base;
       ctx.fillRect(0, 0, STRIP_W, STRIP_H);
-      const stripes = ["#e8a838", "#d95d39", "#f4e1c1", "#0e747a"];
+      const stripes = ["#e8a838", "#d95d39", "#f4e1c1", base];
       for (let i = 0; i < 6; i++) {
         ctx.fillStyle = stripes[i % stripes.length];
         ctx.beginPath();
@@ -262,9 +212,10 @@ window.BoothTemplates = (function () {
         ctx.fill();
       }
     } else if (presetId === "geo-blocks") {
-      ctx.fillStyle = "#1c3266";
+      const base = baseBg || "#1c3266";
+      ctx.fillStyle = base;
       ctx.fillRect(0, 0, STRIP_W, STRIP_H);
-      const palette = ["#f26b38", "#f8e5b8", "#3d6cb9", "#1c3266"];
+      const palette = ["#f26b38", "#f8e5b8", "#3d6cb9", base];
       for (let y = -120; y < STRIP_H + 180; y += 220) {
         ctx.fillStyle = palette[Math.abs(Math.floor(y / 220)) % palette.length];
         ctx.beginPath();
@@ -278,7 +229,7 @@ window.BoothTemplates = (function () {
     } else if (presetId === "warped-checker") {
       ctx.fillStyle = "#fff2e6";
       ctx.fillRect(0, 0, STRIP_W, STRIP_H);
-      ctx.fillStyle = "#e63946";
+      ctx.fillStyle = baseBg || "#e63946";
       const cols = 7;
       const rows = 22;
       const cw = STRIP_W / cols;
@@ -426,14 +377,10 @@ window.BoothTemplates = (function () {
       ctx.fillStyle = "#ffffff";
       ctx.strokeStyle = "#18191d";
       ctx.lineWidth = 3.5;
-      drawRoundedRectPath(ctx, -64, -22, 128, 42, 14);
+      drawRoundedRectPath(ctx, -84, -32, 168, 64, 18);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#2046ff";
-      ctx.font = "700 20px 'Space Grotesk', sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(label, 0, 0, 114);
+      drawText(ctx, label, -28, 28, { x: 0, maxWidth: 148, font: GROTESK, size: 20, weight: 700, color: "#2046ff" });
     } else if (id === "heart") {
       ctx.fillStyle = "#ff4d6d";
       ctx.strokeStyle = "#ffffff";
@@ -487,21 +434,18 @@ window.BoothTemplates = (function () {
     }
 
     // Editable Bottom Title (blank when empty)
-    const y2kTitle = (cfg.title || "").trim();
-    if (y2kTitle) {
-      drawStyledText(ctx, y2kTitle, STRIP_W / 2, 1645, {
-        font: cfg.fontFamily,
-        size: 66,
-        color: cfg.textColor || "#ffffff",
-        outlineColor: "#24142c",
-        bold: cfg.fxBold,
-        outline: cfg.fxOutline,
-        curved: cfg.fxCurved,
-        tilt: cfg.fxCurved ? 0 : -0.04,
-        archRadius: 340,
-        maxWidth: 520,
-      });
-    }
+    drawText(ctx, cfg.title, 1478, 1778, {
+      font: cfg.fontFamily,
+      size: 66,
+      color: cfg.textColor || "#ffffff",
+      outlineColor: "#24142c",
+      bold: cfg.fxBold,
+      outline: cfg.fxOutline,
+      curved: cfg.fxCurved,
+      tilt: cfg.fxCurved ? 0 : -0.04,
+      archRadius: 420,
+      maxWidth: 540,
+    });
   }
 
   // =========================================================================
@@ -558,28 +502,23 @@ window.BoothTemplates = (function () {
     ctx.strokeRect(63, 63, STRIP_W - 126, STRIP_H - 126);
 
     // Header: Script Title + Stars (blank when empty)
-    const cinemaTitle = (cfg.title || "").trim();
-    if (cinemaTitle) {
-      drawStyledText(ctx, cinemaTitle, STRIP_W / 2, 114, {
-        font: cfg.fontFamily && cfg.fontFamily.includes("Vibes") ? cfg.fontFamily : "'Great Vibes', cursive",
-        size: 56,
-        color: ink,
-        outline: false,
-        bold: false,
-        curved: false,
-        maxWidth: 440,
-      });
-    }
+    drawText(ctx, cfg.title, 65, 163, {
+      font: cfg.fontFamily && cfg.fontFamily.includes("Vibes") ? cfg.fontFamily : "'Great Vibes', cursive",
+      size: 56,
+      color: ink,
+      maxWidth: 456,
+    });
 
     // Row of 5 decorative stars
     ctx.fillStyle = outerBg;
     ctx.font = "700 20px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("★   ★   ★   ★   ★", STRIP_W / 2, 154);
+    ctx.textBaseline = "middle";
+    ctx.fillText("★   ★   ★   ★   ★", STRIP_W / 2, 172);
 
     // 3-Column Metadata Table (clean blank cells if inputs are empty)
-    const tableY = 172;
-    const tableH = 74;
+    const tableY = 188;
+    const tableH = 92;
     const tableX = 76;
     const tableW = STRIP_W - 152;
     ctx.strokeStyle = ink;
@@ -595,46 +534,42 @@ window.BoothTemplates = (function () {
     ctx.lineTo(tableX + col1W + col2W, tableY + tableH);
     ctx.stroke();
 
+    // Label row on top, large value below
+    const midY = tableY + 34;
+    const endY = tableY + tableH - 4;
+    const cell = (text, colX, colW, top, bottom, style) =>
+      drawText(ctx, text, top, bottom, { x: colX + colW / 2, maxWidth: colW - 12, maxLines: 1, color: ink, ...style });
+    const label = { font: MONO, weight: 700, size: 14 };
+    const value = { font: "'Fraunces', serif", weight: 900, size: 32 };
+
     // Col 1: Date & Time
-    ctx.fillStyle = ink;
-    ctx.textAlign = "center";
-    const dateTxt = (cfg.date || "").trim();
-    const timeTxt = (cfg.time || "").trim();
-    if (dateTxt) {
-      ctx.font = "600 17px 'Playfair Display', serif";
-      ctx.fillText(dateTxt, tableX + col1W / 2, tableY + 24, col1W - 14);
-    }
-    if (timeTxt) {
-      ctx.font = "700 24px 'Fraunces', serif";
-      ctx.fillText(timeTxt, tableX + col1W / 2, tableY + 54, col1W - 14);
-    }
+    cell(cfg.date, tableX, col1W, tableY + 4, hasText(cfg.time) ? midY + 4 : endY, {
+      font: "'Playfair Display', serif",
+      weight: 700,
+      size: 17,
+    });
+    cell(cfg.time, tableX, col1W, hasText(cfg.date) ? midY + 4 : tableY + 4, endY, { ...value, weight: 700, size: 24 });
 
     // Col 2: ROW
-    const rowTxt = (cfg.row || "").trim();
-    if (rowTxt) {
-      ctx.font = "700 14px 'JetBrains Mono', monospace";
-      ctx.fillText("ROW", tableX + col1W + col2W / 2, tableY + 22);
-      ctx.font = "900 32px 'Fraunces', serif";
-      ctx.fillText(rowTxt, tableX + col1W + col2W / 2, tableY + 54);
+    if (hasText(cfg.row)) {
+      cell("ROW", tableX + col1W, col2W, tableY + 4, midY, label);
+      cell(cfg.row, tableX + col1W, col2W, midY, endY, value);
     }
 
     // Col 3: SEAT / CODE
-    const seatRaw = (cfg.seat || "").trim();
-    if (seatRaw) {
-      const seatParts = seatRaw.split(/\s+/);
-      const seatTop = seatParts.length > 1 ? seatParts[0] : "SEAT";
-      const seatBot = seatParts.length > 1 ? seatParts.slice(1).join(" ") : seatParts[0];
-      ctx.font = "700 14px 'JetBrains Mono', monospace";
-      ctx.fillText(seatTop, tableX + col1W + col2W + (tableW - col1W - col2W) / 2, tableY + 22);
-      ctx.font = "900 32px 'Fraunces', serif";
-      ctx.fillText(seatBot, tableX + col1W + col2W + (tableW - col1W - col2W) / 2, tableY + 54);
+    const seatParts = (cfg.seat || "").trim().split(/\s+/);
+    if (seatParts[0]) {
+      const col3X = tableX + col1W + col2W;
+      const col3W = tableW - col1W - col2W;
+      cell(seatParts.length > 1 ? seatParts[0] : "SEAT", col3X, col3W, tableY + 4, midY, label);
+      cell(seatParts.slice(seatParts.length > 1 ? 1 : 0).join(" "), col3X, col3W, midY, endY, value);
     }
 
     // 4 Photo Slots
     const slotW = 436;
-    const slotH = 296;
+    const slotH = 284;
     const slotX = (STRIP_W - slotW) / 2;
-    const startY = 264;
+    const startY = 296;
     const gap = 18;
 
     for (let i = 0; i < 4; i++) {
@@ -647,7 +582,7 @@ window.BoothTemplates = (function () {
     }
 
     // Footer Divider Tagline
-    const divY = 1528;
+    const divY = 1523;
     ctx.strokeStyle = ink;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -657,39 +592,23 @@ window.BoothTemplates = (function () {
     ctx.lineTo(STRIP_W - 76, divY + 16);
     ctx.stroke();
 
-    const taglineTxt = (cfg.tagline || "").trim();
-    if (taglineTxt) {
-      ctx.fillStyle = ink;
-      ctx.font = "700 15px 'JetBrains Mono', monospace";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(taglineTxt, STRIP_W / 2, divY, STRIP_W - 160);
-    }
+    drawText(ctx, cfg.tagline, divY - 14, divY + 14, { font: MONO, weight: 700, size: 15, color: ink, maxWidth: 444, maxLines: 1 });
 
     // Arched Bold Retro Brand Name
-    const brandTxt = (cfg.brand || "").trim();
-    if (brandTxt) {
-      drawStyledText(ctx, brandTxt, STRIP_W / 2, 1620, {
-        font: cfg.fontFamily || "'Shrikhand', cursive",
-        size: 68,
-        color: ink,
-        outline: cfg.fxOutline,
-        outlineColor: cardBg,
-        bold: cfg.fxBold,
-        curved: cfg.fxCurved,
-        archRadius: 360,
-        maxWidth: 440,
-      });
-    }
+    drawText(ctx, cfg.brand, 1546, hasText(cfg.subbrand) ? 1682 : 1730, {
+      font: cfg.fontFamily || "'Shrikhand', cursive",
+      size: 68,
+      color: ink,
+      outline: cfg.fxOutline,
+      outlineColor: cardBg,
+      bold: cfg.fxBold,
+      curved: cfg.fxCurved,
+      archRadius: 560,
+      maxWidth: 456,
+    });
 
     // Sub-label
-    const subbrandTxt = (cfg.subbrand || "").trim();
-    if (subbrandTxt) {
-      ctx.fillStyle = ink;
-      ctx.font = "600 26px 'Space Grotesk', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(subbrandTxt, STRIP_W / 2, 1692, 400);
-    }
+    drawText(ctx, cfg.subbrand, 1686, 1732, { font: GROTESK, weight: 600, size: 26, color: ink, maxWidth: 440, maxLines: 1 });
   }
 
   // =========================================================================
@@ -723,31 +642,21 @@ window.BoothTemplates = (function () {
     ctx.fillRect(0, 0, STRIP_W, STRIP_H);
 
     // Header Layered Typography (blank when empty)
-    const archTitle = (cfg.title || "").trim();
-    if (archTitle) {
-      drawStyledText(ctx, archTitle, STRIP_W / 2, 108, {
-        font: "'Fraunces', serif",
-        size: 92,
-        color: accentPink,
-        outline: false,
-        bold: true,
-        curved: false,
-        maxWidth: 500,
-      });
-    }
-
-    const archScript = (cfg.scriptOverlay || "").trim();
-    if (archScript) {
-      drawStyledText(ctx, archScript, STRIP_W / 2, 152, {
-        font: "'Great Vibes', cursive",
-        size: 62,
-        color: cream,
-        outline: false,
-        bold: false,
-        curved: false,
-        maxWidth: 440,
-      });
-    }
+    const hasScript = hasText(cfg.scriptOverlay);
+    drawText(ctx, cfg.title, 20, hasScript ? 150 : 208, {
+      font: "'Fraunces', serif",
+      size: 92,
+      color: accentPink,
+      bold: true,
+      maxWidth: 540,
+    });
+    // The script word overlaps the title on purpose
+    drawText(ctx, cfg.scriptOverlay, hasText(cfg.title) ? 102 : 20, 214, {
+      font: "'Great Vibes', cursive",
+      size: 62,
+      color: cream,
+      maxWidth: 480,
+    });
 
     // 3 Stacked Photo Frames with Alternating Pastel Borders & Scallops
     const borderColors = [cream, accentPink, sky];
@@ -801,22 +710,10 @@ window.BoothTemplates = (function () {
     }
 
     // Admission Number (blank when empty)
-    const admissionTxt = (cfg.admission || "").trim();
-    if (admissionTxt) {
-      ctx.fillStyle = cream;
-      ctx.font = "600 18px 'JetBrains Mono', monospace";
-      ctx.textAlign = "center";
-      ctx.fillText(admissionTxt, STRIP_W / 2, 1648, 500);
-    }
+    drawText(ctx, cfg.admission, 1618, 1660, { font: MONO, weight: 600, size: 18, color: cream, maxLines: 1 });
 
     // Bottom Studio Watermark (blank when empty)
-    const archBrand = (cfg.brand || "").trim();
-    if (archBrand) {
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "700 32px 'Space Grotesk', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(archBrand, STRIP_W / 2, 1720, 440);
-    }
+    drawText(ctx, cfg.brand, hasText(cfg.admission) ? 1664 : 1624, 1780, { font: GROTESK, weight: 700, size: 32, color: "#ffffff" });
   }
 
   // =========================================================================
@@ -859,28 +756,15 @@ window.BoothTemplates = (function () {
     ctx.globalAlpha = 1;
 
     // Optional Header
-    const title = (cfg.title || "").trim();
-    if (title) {
-      drawStyledText(ctx, title, STRIP_W / 2, 66, {
-        font: cfg.fontFamily || "'JetBrains Mono', monospace",
-        size: 38,
-        color: ink,
-        outline: false,
-        bold: cfg.fxBold,
-        curved: false,
-        maxWidth: 490,
-      });
-    }
-
     const meta = [cfg.date, cfg.time].map((s) => (s || "").trim()).filter(Boolean).join("  ·  ");
-    if (meta) {
-      ctx.fillStyle = ink;
-      ctx.globalAlpha = 0.72;
-      ctx.font = "500 18px 'JetBrains Mono', monospace";
-      ctx.textAlign = "center";
-      ctx.fillText(meta, STRIP_W / 2, 106, 490);
-      ctx.globalAlpha = 1;
-    }
+    drawText(ctx, cfg.title, 12, meta ? 82 : 122, {
+      font: cfg.fontFamily || MONO,
+      size: 38,
+      color: ink,
+      bold: cfg.fxBold,
+      maxWidth: 520,
+    });
+    drawText(ctx, meta, hasText(cfg.title) ? 86 : 12, 122, { font: MONO, weight: 500, size: 18, color: ink, alpha: 0.72, maxLines: 1 });
 
     // 4 Stacked Clean Frames
     const slotW = 504;
@@ -903,23 +787,8 @@ window.BoothTemplates = (function () {
     // Bottom Barcode
     drawBarcode(ctx, 118, 1558, STRIP_W - 236, 76, ink, ink);
 
-    const serial = (cfg.admission || "").trim();
-    if (serial) {
-      ctx.fillStyle = ink;
-      ctx.globalAlpha = 0.75;
-      ctx.font = "500 16px 'JetBrains Mono', monospace";
-      ctx.textAlign = "center";
-      ctx.fillText(serial, STRIP_W / 2, 1664, 480);
-      ctx.globalAlpha = 1;
-    }
-
-    const brand = (cfg.brand || "").trim();
-    if (brand) {
-      ctx.fillStyle = ink;
-      ctx.font = "700 26px 'JetBrains Mono', monospace";
-      ctx.textAlign = "center";
-      ctx.fillText(brand, STRIP_W / 2, 1718, 460);
-    }
+    drawText(ctx, cfg.admission, 1640, 1674, { font: MONO, weight: 500, size: 16, color: ink, alpha: 0.75, maxLines: 1 });
+    drawText(ctx, cfg.brand, hasText(cfg.admission) ? 1678 : 1644, 1784, { font: MONO, weight: 700, size: 26, color: ink });
   }
 
   // =========================================================================
@@ -947,19 +816,15 @@ window.BoothTemplates = (function () {
     }
 
     // Optional Top Title
-    const title = (cfg.title || "").trim();
-    if (title) {
-      drawStyledText(ctx, title, STRIP_W / 2, 66, {
-        font: cfg.fontFamily || "'JetBrains Mono', monospace",
-        size: 36,
-        color: ink,
-        outline: false,
-        bold: cfg.fxBold,
-        curved: cfg.fxCurved,
-        archRadius: 420,
-        maxWidth: 420,
-      });
-    }
+    drawText(ctx, cfg.title, 10, 114, {
+      font: cfg.fontFamily || MONO,
+      size: 36,
+      color: ink,
+      bold: cfg.fxBold,
+      curved: cfg.fxCurved,
+      archRadius: 700,
+      maxWidth: 480,
+    });
 
     const slotW = 432;
     const slotH = 336;
@@ -973,28 +838,28 @@ window.BoothTemplates = (function () {
       drawPhotoSlot(ctx, photo, slotX, sy, slotW, slotH, 4, cfg.filmStock, cfg.useGrain, cfg.useLeak, i + 1);
 
       // Tiny amber film frame code
-      ctx.fillStyle = ink;
-      ctx.globalAlpha = 0.72;
-      ctx.font = "700 13px 'JetBrains Mono', monospace";
-      ctx.textAlign = "left";
-      ctx.fillText(`35MM  ${String(i + 1).padStart(2, "0")}A`, slotX, sy + slotH + 18);
-      ctx.globalAlpha = 1;
+      drawText(ctx, `35MM ${String(i + 1).padStart(2, "0")}A`, sy + slotH + 3, sy + slotH + 33, {
+        x: slotX + 42 * fontScale,
+        maxWidth: 180,
+        maxLines: 1,
+        font: MONO,
+        weight: 700,
+        size: 13,
+        color: ink,
+        alpha: 0.72,
+      });
     }
 
     // Optional Footer Brand
-    const brand = (cfg.brand || "").trim();
-    if (brand) {
-      drawStyledText(ctx, brand, STRIP_W / 2, 1690, {
-        font: cfg.fontFamily || "'Great Vibes', cursive",
-        size: 52,
-        color: ink,
-        outline: false,
-        bold: false,
-        curved: cfg.fxCurved,
-        archRadius: 400,
-        maxWidth: 430,
-      });
-    }
+    drawText(ctx, cfg.brand, 1612, 1784, {
+      font: cfg.fontFamily || "'Great Vibes', cursive",
+      size: 52,
+      color: ink,
+      bold: cfg.fxBold,
+      curved: cfg.fxCurved,
+      archRadius: 700,
+      maxWidth: 480,
+    });
   }
 
   // =========================================================================
@@ -1025,26 +890,24 @@ window.BoothTemplates = (function () {
     const hearts = [
       [44, 60, 11], [552, 92, 10], [32, 390, 9], [566, 440, 12],
       [40, 760, 11], [556, 820, 9], [36, 1120, 10], [562, 1180, 11],
-      [48, 1480, 10], [552, 1520, 12], [110, 1690, 9], [490, 1680, 9],
+      [48, 1480, 10], [552, 1520, 12],
     ];
+    // These two sit where the footer caption goes
+    if (!hasText(cfg.brand)) hearts.push([110, 1690, 9], [490, 1680, 9]);
     for (const [hx, hy, hs] of hearts) {
       drawTinyHeart(ctx, hx, hy, hs, ink);
     }
 
     // Optional subtle top title
-    const title = (cfg.title || "").trim();
-    if (title) {
-      drawStyledText(ctx, title, STRIP_W / 2, 54, {
-        font: cfg.fontFamily || "'Pacifico', cursive",
-        size: 38,
-        color: ink,
-        outline: cfg.fxOutline,
-        outlineColor: frameBg,
-        bold: cfg.fxBold,
-        curved: false,
-        maxWidth: 460,
-      });
-    }
+    drawText(ctx, cfg.title, 6, 80, {
+      font: cfg.fontFamily || "'Pacifico', cursive",
+      size: 38,
+      color: ink,
+      outline: cfg.fxOutline,
+      outlineColor: frameBg,
+      bold: cfg.fxBold,
+      maxWidth: 470,
+    });
 
     const slotW = 486;
     const slotH = 342;
@@ -1063,20 +926,17 @@ window.BoothTemplates = (function () {
     }
 
     // Optional Footer Caption
-    const brand = (cfg.brand || "").trim();
-    if (brand) {
-      drawStyledText(ctx, brand, STRIP_W / 2, 1665, {
-        font: cfg.fontFamily || "'Pacifico', cursive",
-        size: 52,
-        color: ink,
-        outline: cfg.fxOutline,
-        outlineColor: frameBg,
-        bold: cfg.fxBold,
-        curved: cfg.fxCurved,
-        archRadius: 380,
-        maxWidth: 480,
-      });
-    }
+    drawText(ctx, cfg.brand, 1560, 1784, {
+      font: cfg.fontFamily || "'Pacifico', cursive",
+      size: 52,
+      color: ink,
+      outline: cfg.fxOutline,
+      outlineColor: frameBg,
+      bold: cfg.fxBold,
+      curved: cfg.fxCurved,
+      archRadius: 480,
+      maxWidth: 520,
+    });
   }
 
   // =========================================================================
@@ -1163,28 +1023,18 @@ window.BoothTemplates = (function () {
     drawChromeStar(ctx, 526, 1200, 30, keyline);
     drawChromeStar(ctx, 88, 1528, 18, ink);
 
-    const title = (cfg.title || "").trim();
-    if (title) {
-      drawStyledText(ctx, title, STRIP_W / 2, 1630, {
-        font: cfg.fontFamily || "'Syne', sans-serif",
-        size: 62,
-        color: ink,
-        outline: cfg.fxOutline,
-        outlineColor: keyline,
-        bold: cfg.fxBold,
-        curved: cfg.fxCurved,
-        archRadius: 360,
-        maxWidth: 480,
-      });
-    }
-
-    const brand = (cfg.brand || "").trim();
-    if (brand) {
-      ctx.fillStyle = ink;
-      ctx.font = "700 20px 'JetBrains Mono', monospace";
-      ctx.textAlign = "center";
-      ctx.fillText(brand, STRIP_W / 2, 1712, 420);
-    }
+    drawText(ctx, cfg.title, 1522, hasText(cfg.brand) ? 1692 : 1766, {
+      font: cfg.fontFamily || "'Syne', sans-serif",
+      size: 62,
+      color: ink,
+      outline: cfg.fxOutline,
+      outlineColor: keyline,
+      bold: cfg.fxBold,
+      curved: cfg.fxCurved,
+      archRadius: 480,
+      maxWidth: 510,
+    });
+    drawText(ctx, cfg.brand, hasText(cfg.title) ? 1698 : 1540, 1768, { font: MONO, weight: 700, size: 20, color: ink });
   }
 
   // =========================================================================
@@ -1236,38 +1086,19 @@ window.BoothTemplates = (function () {
     ctx.restore();
 
     // Optional Header Title + Route
-    const title = (cfg.title || "").trim();
-    if (title) {
-      drawStyledText(ctx, title, STRIP_W / 2, 102, {
-        font: cfg.fontFamily || "'Space Grotesk', sans-serif",
-        size: 38,
-        color: ink,
-        outline: false,
-        bold: true,
-        curved: false,
-        maxWidth: 440,
-      });
-    }
-
-    const fromTxt = (cfg.row || "").trim();
-    const toTxt = (cfg.seat || "").trim();
-    if (fromTxt || toTxt) {
-      ctx.fillStyle = ink;
-      ctx.font = "900 42px 'Space Grotesk', sans-serif";
-      ctx.textAlign = "center";
-      const route = fromTxt && toTxt ? `${fromTxt.toUpperCase()}  ✈  ${toTxt.toUpperCase()}` : (fromTxt || toTxt).toUpperCase();
-      ctx.fillText(route, STRIP_W / 2, 158, 440);
-    }
-
+    const fromTxt = (cfg.row || "").trim().toUpperCase();
+    const toTxt = (cfg.seat || "").trim().toUpperCase();
+    const route = [fromTxt, toTxt].filter(Boolean).join("  ✈  ");
     const meta = [cfg.date, cfg.time].map((s) => (s || "").trim()).filter(Boolean).join("  ·  ");
-    if (meta) {
-      ctx.fillStyle = ink;
-      ctx.globalAlpha = 0.72;
-      ctx.font = "600 17px 'JetBrains Mono', monospace";
-      ctx.textAlign = "center";
-      ctx.fillText(meta, STRIP_W / 2, 200, 440);
-      ctx.globalAlpha = 1;
-    }
+    drawText(ctx, cfg.title, 52, route ? 112 : meta ? 176 : 224, {
+      font: cfg.fontFamily || GROTESK,
+      size: 38,
+      color: ink,
+      bold: cfg.fxBold,
+      maxWidth: 480,
+    });
+    drawText(ctx, route, 114, 180, { font: GROTESK, weight: 700, size: 42, color: ink, maxWidth: 480, maxLines: 1 });
+    drawText(ctx, meta, 184, 224, { font: MONO, weight: 600, size: 17, color: ink, alpha: 0.72, maxWidth: 480, maxLines: 1 });
 
     // 3 Stacked Photo Frames
     const slotW = 456;
@@ -1291,23 +1122,8 @@ window.BoothTemplates = (function () {
     // Footer Barcode & Optional Serial/Brand
     drawBarcode(ctx, 102, 1516, STRIP_W - 204, 72, ink, outerBg);
 
-    const serial = (cfg.admission || "").trim();
-    if (serial) {
-      ctx.fillStyle = ink;
-      ctx.globalAlpha = 0.75;
-      ctx.font = "600 16px 'JetBrains Mono', monospace";
-      ctx.textAlign = "center";
-      ctx.fillText(serial, STRIP_W / 2, 1624, 440);
-      ctx.globalAlpha = 1;
-    }
-
-    const brand = (cfg.brand || "").trim();
-    if (brand) {
-      ctx.fillStyle = outerBg;
-      ctx.font = "700 28px 'Space Grotesk', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(brand, STRIP_W / 2, 1684, 420);
-    }
+    drawText(ctx, cfg.admission, 1594, 1632, { font: MONO, weight: 600, size: 16, color: ink, alpha: 0.75, maxWidth: 470, maxLines: 1 });
+    drawText(ctx, cfg.brand, hasText(cfg.admission) ? 1636 : 1598, 1746, { font: GROTESK, weight: 700, size: 28, color: outerBg, maxWidth: 470 });
   }
 
   // =========================================================================
@@ -1367,18 +1183,13 @@ window.BoothTemplates = (function () {
     ctx.restore();
 
     // Optional Header
-    const title = (cfg.title || "").trim();
-    if (title) {
-      drawStyledText(ctx, title, STRIP_W / 2, 62, {
-        font: cfg.fontFamily || "'Great Vibes', cursive",
-        size: 56,
-        color: bulbColor,
-        outline: false,
-        bold: false,
-        curved: false,
-        maxWidth: 460,
-      });
-    }
+    drawText(ctx, cfg.title, 4, 100, {
+      font: cfg.fontFamily || "'Great Vibes', cursive",
+      size: 56,
+      color: bulbColor,
+      bold: cfg.fxBold,
+      maxWidth: 460,
+    });
 
     // 4 Tilted Polaroid Frames with tiny clothespins
     const cardW = 452;
@@ -1428,24 +1239,32 @@ window.BoothTemplates = (function () {
     }
 
     // Optional Footer
-    const brand = (cfg.brand || "").trim();
-    if (brand) {
-      drawStyledText(ctx, brand, STRIP_W / 2, 1690, {
-        font: cfg.fontFamily || "'Great Vibes', cursive",
-        size: 56,
-        color: bulbColor,
-        outline: false,
-        bold: false,
-        curved: cfg.fxCurved,
-        archRadius: 380,
-        maxWidth: 460,
-      });
-    }
+    drawText(ctx, cfg.brand, 1618, 1786, {
+      font: cfg.fontFamily || "'Great Vibes', cursive",
+      size: 56,
+      color: bulbColor,
+      bold: cfg.fxBold,
+      curved: cfg.fxCurved,
+      archRadius: 600,
+      maxWidth: 500,
+    });
   }
 
   // =========================================================================
   // Library Templates (photostrip-templates/)
   // =========================================================================
+
+  // Space kept clear above and below the captions, for each strip's own artwork
+  const LIBRARY_FOOTER_PADS = {
+    "classic-white": [8, 24],
+    "film-minimal": [10, 18],
+    "midnight-navy": [8, 30],
+    "cream-celebration": [48, 36],
+    "playful-purple": [10, 20],
+    "pastel-pink-card": [28, 48],
+    "fresh-lime": [18, 24],
+    "seasonal-evergreen": [6, 86],
+  };
 
   function renderLibraryStrip(ctx, cfg) {
     const base = getLibraryTemplate(cfg.templateId);
@@ -1494,11 +1313,18 @@ window.BoothTemplates = (function () {
     }
     Library.renderPhotostrip(ctx, template, photos);
 
-    // Captions use the app's text styling so Bold / Outline / Curved work
+    // Captions use the app's text styling so Bold / Outline / Curved work.
+    // A lone caption gets the whole footer; together the title gets two thirds.
+    const [padTop, padBottom] = LIBRARY_FOOTER_PADS[cfg.templateId];
+    const footerTop = Math.max(...template.photoSlots.map((slot) => slot.y + slot.height)) + base.frameStyle.borderWidth + padTop;
+    const footerBottom = STRIP_H - padBottom;
+    const split = footerTop + (footerBottom - footerTop) * 0.66;
     for (const slot of template.textSlots) {
       const isTitle = slot.id === "title";
       const customColor = cfg.textColor !== defaults.textColor;
-      drawStyledText(ctx, (cfg[slot.id] || "").trim(), slot.x, slot.y, {
+      const top = !isTitle && hasText(cfg.title) ? split : footerTop;
+      const bottom = isTitle && hasText(cfg.date) ? split : footerBottom;
+      drawText(ctx, cfg[slot.id], top, bottom, {
         font: isTitle ? cfg.fontFamily : slot.fontFamily,
         size: slot.fontSize,
         color: isTitle || customColor ? cfg.textColor : slot.color,
@@ -1508,6 +1334,7 @@ window.BoothTemplates = (function () {
         curved: isTitle && cfg.fxCurved,
         archRadius: 900,
         maxWidth: slot.maxWidth,
+        maxLines: isTitle ? 2 : 1,
       });
     }
   }
@@ -1528,6 +1355,7 @@ window.BoothTemplates = (function () {
       onSlot: options.onSlot,
       photoCache: options.photoCache,
     };
+    fontScale = options.fontScale || 1;
     const isDual = printMode === "dual";
     const totalW = isDual ? STRIP_W * 2 : STRIP_W;
     const totalH = STRIP_H;

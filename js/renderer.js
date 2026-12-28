@@ -1,5 +1,5 @@
 /**
- * PRISM//BOOTH — High-Resolution Canvas Print, Film & Light-Leak Processor
+ * PrismBooth — High-Resolution Canvas Print, Film & Light-Leak Processor
  */
 
 window.BoothRenderer = (function () {
@@ -220,6 +220,130 @@ window.BoothRenderer = (function () {
     };
   }
 
+  // Print text is drawn this much larger than the sizes written in the templates
+  const TEXT_BOOST = 1.3;
+  const LINE_HEIGHT = 1.08;
+
+  /** Splits text at spaces so each line fits; a single long word stays whole. */
+  function wrapText(ctx, text, maxWidth) {
+    const lines = [];
+    let line = "";
+    for (const word of text.split(/\s+/)) {
+      const joined = line ? `${line} ${word}` : word;
+      if (line && ctx.measureText(joined).width > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = joined;
+      }
+    }
+    lines.push(line);
+    if (lines.length !== 2) return lines;
+
+    // Even out two lines rather than leaving one short word alone
+    const words = text.split(/\s+/);
+    const width = (pair) => Math.max(...pair.map((part) => ctx.measureText(part).width));
+    return words
+      .slice(1)
+      .map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")])
+      .reduce((best, pair) => (width(pair) < width(best) ? pair : best));
+  }
+
+  /**
+   * Draws text centred in a box. It wraps, then shrinks, until it fits, so any
+   * length and font scale stays inside the box.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {string} text
+   * @param {{ x: number, top: number, bottom: number, maxWidth: number }} box x is the centre
+   * @param {object} style
+   */
+  function drawFittedText(ctx, text, box, style) {
+    const value = (text || "").trim();
+    if (!value) return;
+    const {
+      font,
+      size,
+      color,
+      fontScale = 1,
+      weight = 400,
+      outlineColor = null,
+      archRadius = 0,
+      tilt = 0,
+      maxLines = 2,
+      alpha = 1,
+    } = style;
+    const maxHeight = box.bottom - box.top;
+
+    const layoutAt = (px) => {
+      ctx.font = `${weight} ${px}px ${font}`;
+      const outline = outlineColor ? Math.max(4, px * 0.14) : 0;
+      const lines = wrapText(ctx, value, box.maxWidth - outline);
+      const textWidth = Math.max(...lines.map((line) => ctx.measureText(line).width));
+      // Fixed sample, so the text does not shift while someone types
+      const metrics = ctx.measureText("Hgjlfy");
+      const ascent = metrics.actualBoundingBoxAscent;
+      const descent = metrics.actualBoundingBoxDescent;
+      const halfAngle = archRadius ? textWidth / archRadius / 2 : 0;
+      const width = archRadius ? 2 * (archRadius + ascent) * Math.sin(Math.min(halfAngle, Math.PI / 2)) : textWidth;
+      const sag = archRadius ? archRadius * (1 - Math.cos(halfAngle)) : 0;
+      const lineGap = px * LINE_HEIGHT;
+      const tiltRise = Math.abs(Math.sin(tilt)) * width;
+      const height = ascent + descent + (lines.length - 1) * lineGap + sag + outline + tiltRise;
+      return {
+        px, lines, outline, ascent, lineGap, height,
+        fits: lines.length <= maxLines && width + outline <= box.maxWidth && height <= maxHeight && halfAngle < 1.3,
+      };
+    };
+
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    let layout = layoutAt(size * TEXT_BOOST * fontScale);
+    while (!layout.fits && layout.px > 8) layout = layoutAt(layout.px * 0.98);
+
+    const { lines, outline, ascent, lineGap, height } = layout;
+    const paint = (str, x, y) => {
+      if (outline) ctx.strokeText(str, x, y);
+      ctx.fillText(str, x, y);
+    };
+    ctx.globalAlpha *= alpha;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = outlineColor || color;
+    ctx.lineWidth = outline;
+    ctx.lineJoin = "round";
+    ctx.translate(box.x, (box.top + box.bottom) / 2);
+    if (tilt) ctx.rotate(tilt);
+    const tiltRise = Math.abs(Math.sin(tilt)) * Math.max(...lines.map((line) => ctx.measureText(line).width));
+    const firstBaseline = -(height - tiltRise) / 2 + outline / 2 + ascent;
+
+    lines.forEach((line, i) => {
+      const baseline = firstBaseline + i * lineGap;
+      if (!archRadius) {
+        paint(line, 0, baseline);
+        return;
+      }
+      const chars = Array.from(line);
+      const widths = chars.map((ch) => ctx.measureText(ch).width);
+      let angle = -widths.reduce((a, b) => a + b, 0) / archRadius / 2;
+      // Outlines first, so one letter's outline never covers its neighbour
+      const letters = chars.map((ch, c) => {
+        const mid = angle + widths[c] / archRadius / 2;
+        angle += widths[c] / archRadius;
+        return { ch, mid };
+      });
+      for (const pass of outline ? ["strokeText", "fillText"] : ["fillText"]) {
+        for (const { ch, mid } of letters) {
+          ctx.save();
+          ctx.translate(0, baseline + archRadius);
+          ctx.rotate(mid);
+          ctx[pass](ch, 0, -archRadius);
+          ctx.restore();
+        }
+      }
+    });
+    ctx.restore();
+  }
+
   function drawBackgroundPattern(ctx, width, height, stripStyle, colors) {
     ctx.fillStyle = colors.bg;
     ctx.fillRect(0, 0, width, height);
@@ -405,6 +529,7 @@ window.BoothRenderer = (function () {
       blankEmptySlots = false,
       onSlot,
       photoCache,
+      fontScale = 1,
     } = options;
 
     const geom = getLayoutGeometry(layoutId);
@@ -441,31 +566,25 @@ window.BoothRenderer = (function () {
       ctx.strokeRect(slot.x, slot.y, slot.w, slot.h);
     });
 
-    const centerX = geom.width / 2;
-    const footerCenterY = geom.footerY + geom.footerH / 2;
+    // Clear of the frame line and the patterns printed along the bottom edge
+    const footerTop = geom.footerY + 8;
+    const footerBottom = geom.height - 28;
+    const footerBox = { x: geom.width / 2, maxWidth: geom.width - 90 };
+    const reel = `#${String(sessionNo || 1).padStart(3, "0")}`;
+    const subStyle = { font: "'JetBrains Mono', monospace", weight: 600, color: colors.subInk, fontScale };
 
     if (stripStyle.showTitle) {
-      ctx.fillStyle = colors.ink;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = "700 38px 'Space Grotesk', sans-serif";
-      ctx.fillText(eventName || "Party Time", centerX, footerCenterY - 14, geom.width - 100);
-
-      ctx.fillStyle = colors.subInk;
-      ctx.font = "600 17px 'JetBrains Mono', monospace";
-      const subText = `${eventSub || "PRISM//BOOTH"}  ·  #${String(sessionNo || 1).padStart(3, "0")}`;
-      ctx.fillText(subText, centerX, footerCenterY + 26, geom.width - 100);
+      const split = footerTop + (footerBottom - footerTop) * 0.62;
+      drawFittedText(ctx, eventName || "Party Time", { ...footerBox, top: footerTop, bottom: split }, {
+        font: "'Space Grotesk', sans-serif",
+        weight: 700,
+        size: 38,
+        color: colors.ink,
+        fontScale,
+      });
+      drawFittedText(ctx, `${eventSub || "PrismBooth"}  ·  ${reel}`, { ...footerBox, top: split, bottom: footerBottom }, { ...subStyle, size: 17 });
     } else {
-      ctx.fillStyle = colors.subInk;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = "600 16px 'JetBrains Mono', monospace";
-      ctx.fillText(
-        `PRISM//BOOTH  ·  #${String(sessionNo || 1).padStart(3, "0")}`,
-        centerX,
-        footerCenterY,
-        geom.width - 80
-      );
+      drawFittedText(ctx, `PrismBooth  ·  ${reel}`, { ...footerBox, top: footerTop, bottom: footerBottom }, { ...subStyle, size: 16 });
     }
 
     for (const stroke of doodles) {
@@ -588,6 +707,7 @@ window.BoothRenderer = (function () {
   return {
     getLayoutGeometry,
     drawFilmPhoto,
+    drawFittedText,
     renderPrint,
     buildStripGifFrames,
   };

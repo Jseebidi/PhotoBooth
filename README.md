@@ -1,20 +1,21 @@
-# PRISM//BOOTH
+# PrismBooth
 
-**A browser-based kinetic photo booth for parties, pop-ups, and just-for-fun portraits.**
+**A browser-based photo booth for parties, pop-ups, and just-for-fun portraits.**
 
-![PRISM//BOOTH studio interface](docs/prism-booth-preview.png)
+![PrismBooth studio interface](docs/prism-booth-preview.png)
 
 ## What it does
 
-PRISM//BOOTH turns a webcam, virtual studio, or imported photos into a polished keepsake print.
+PrismBooth turns a webcam, virtual studio, or imported photos into a polished keepsake print.
 
 - Capture 1, 3, or 4-frame sequences with an adjustable countdown
 - Choose from 7 visual worlds and 8 analog-inspired film stocks
 - Print in 4-cut strip, 2×2 sheet, 3-act reel, or hero instant layouts
-- Personalize event titles, dates, print colors, and frame styles
+- Pick from 18 photostrip templates, as a single 2×6 strip or a dual 4×6 print
+- Personalize captions, text size, event titles, dates, print colors, and frame styles
 - Add stickers and freehand doodles after capture
 - Retake individual frames without starting the whole session over
-- Export a full-resolution PNG or animated GIF
+- Export a full-resolution PNG or animated GIF of the strip filling in photo by photo
 - Share directly on supported mobile browsers
 - Run entirely in the browser with no account or server upload
 
@@ -23,7 +24,7 @@ PRISM//BOOTH turns a webcam, virtual studio, or imported photos into a polished 
 
 1. **Choose a source** — enable your webcam, launch the virtual studio, or import photos.
 2. **Set the look** — pick a world, film emulsion, layout, and frame style.
-3. **Take a sequence** — use **SHUTTER** or press `Space`.
+3. **Take a sequence** — use **Take photos** or press `Space`.
 4. **Visit the darkroom** — retake frames, add stickers, or draw directly on the print.
 5. **Save or share** — download a PNG, create an animated GIF, or use the mobile share sheet.
 
@@ -36,7 +37,7 @@ PRISM//BOOTH turns a webcam, virtual studio, or imported photos into a polished 
 | `?` / Guide | Open the in-app studio guide |
 | `G` | Toggle the rule-of-thirds grid |
 | `F` | Cycle to the next film stock |
-| `←` / `→` | Change the print frame style |
+| `←` / `→` | Change the Classic frame style, or browse templates in the Full-Scale Proof |
 | `Esc` | Close an open modal |
 | Zoom | Preview the print at full scale |
 
@@ -73,10 +74,12 @@ Use HTTPS or `localhost` for webcam access, especially when sharing the app beyo
 .
 ├── index.html       # App shell, controls, and modal markup
 ├── styles.css       # Responsive studio UI and visual worlds
+├── assets/          # Logo and favicon
 └── js/
     ├── app.js       # State, capture flow, UI, and exports
     ├── themes.js    # Worlds, film stocks, layouts, and frame styles
-    ├── renderer.js  # Canvas rendering and print composition
+    ├── templates.js # Photostrip templates
+    ├── renderer.js  # Canvas rendering, text fitting, and GIF frames
     ├── gif.js       # Dependency-free animated GIF encoder
     └── audio.js     # Synthesized shutter and interface sounds
 ```
@@ -98,7 +101,7 @@ Running the app needs no build step or package installation. The app uses plain 
 The live print preview uses high-resolution canvas output, so exported prints remain crisp without sending image data anywhere.
 
 ## Browser support
-PRISM//BOOTH works best in current desktop and mobile versions of Chrome, Edge, Firefox, and Safari.
+PrismBooth works best in current desktop and mobile versions of Chrome, Edge, Firefox, and Safari.
 
 - Camera access requires a secure context
 - GIF encoding is performed locally and may take longer for large prints

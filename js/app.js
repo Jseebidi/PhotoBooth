@@ -1,5 +1,5 @@
 /**
- * PRISM//BOOTH — Studio Console Controller
+ * PrismBooth — Studio Console Controller
  */
 
 (function () {
@@ -79,13 +79,19 @@
       fxBold: true,
       fxOutline: true,
       fxCurved: true,
+      fontScale: 1,
     },
   };
+
+  // Strip styling kept between visits. Captions are left out so the next guest starts blank.
+  const SAVED_TEMPLATE_KEYS = [
+    "templateId", "printMode", "presetId", "bgColor", "borderColor", "textColor",
+    "stickers", "fontFamily", "fxBold", "fxOutline", "fxCurved", "fontScale",
+  ];
 
   const el = {
     irisStage: document.getElementById("iris-stage"),
     flashOverlay: document.getElementById("flash-overlay"),
-    worldTagline: document.getElementById("world-tagline"),
     worldPills: document.getElementById("world-pills"),
     plaqueSub: document.getElementById("plaque-sub"),
     statusLed: document.getElementById("status-led"),
@@ -118,6 +124,7 @@
     stripStyleName: document.getElementById("strip-style-name"),
     stripStyleDesc: document.getElementById("strip-style-desc"),
     btnCustomColors: document.getElementById("btn-custom-colors"),
+    templateCategories: document.getElementById("template-categories"),
     templateTabs: document.getElementById("template-tabs"),
     printModeRow: document.getElementById("print-mode-row"),
     tplPresetsWrap: document.getElementById("tpl-presets-wrap"),
@@ -140,6 +147,8 @@
     tplBrand: document.getElementById("tpl-brand"),
     tplSubbrand: document.getElementById("tpl-subbrand"),
     tplFont: document.getElementById("tpl-font"),
+    tplFontScale: document.getElementById("tpl-font-scale"),
+    tplFontScaleValue: document.getElementById("tpl-font-scale-value"),
     tplFxBold: document.getElementById("tpl-fx-bold"),
     tplFxOutline: document.getElementById("tpl-fx-outline"),
     tplFxCurved: document.getElementById("tpl-fx-curved"),
@@ -147,7 +156,6 @@
     btnInstantSnap: document.getElementById("btn-instant-snap"),
 
     // Live Proofing & Darkroom
-    proofModeCode: document.getElementById("proof-mode-code"),
     proofModeTitle: document.getElementById("proof-mode-title"),
     btnNewSession: document.getElementById("btn-new-session"),
     liveProofCanvas: document.getElementById("live-proof-canvas"),
@@ -160,11 +168,9 @@
 
     // Header / Modals
     btnSound: document.getElementById("btn-sound"),
-    soundIcon: document.getElementById("sound-icon"),
     modalPreview: document.getElementById("modal-preview"),
     modalStripCanvas: document.getElementById("modal-strip-canvas"),
-    modalStripCounter: document.getElementById("modal-strip-counter"),
-    modalStripName: document.getElementById("modal-strip-name"),
+    modalStripLabel: document.getElementById("modal-strip-label"),
     modalSettings: document.getElementById("modal-settings"),
     modalInfo: document.getElementById("modal-info"),
     modalInfoTitle: document.getElementById("modal-info-title"),
@@ -232,6 +238,11 @@
       if (typeof saved.grid === "boolean") state.grid = saved.grid;
       if (typeof saved.sessionNo === "number") state.sessionNo = saved.sessionNo;
       if (saved.customPalette) state.customPalette = { ...state.customPalette, ...saved.customPalette };
+      if (saved.template && TEMPLATE_IDS.includes(saved.template.templateId)) {
+        for (const key of SAVED_TEMPLATE_KEYS) {
+          if (typeof saved.template[key] === typeof state.template[key]) state.template[key] = saved.template[key];
+        }
+      }
     } catch {
       // Ignore
     }
@@ -254,6 +265,7 @@
           grid: state.grid,
           sessionNo: state.sessionNo,
           customPalette: state.customPalette,
+          template: Object.fromEntries(SAVED_TEMPLATE_KEYS.map((key) => [key, state.template[key]])),
         })
       );
     } catch {
@@ -265,10 +277,21 @@
   // Worlds, Films, Formats & Proofing
   // =========================================================================
 
+  /** Dark or white text, whichever contrasts more with a hex background. */
+  function readableInk(hex) {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.19 ? "#10162f" : "#ffffff";
+  }
+
   function applyCustomCssVars() {
     const root = document.documentElement;
     root.style.setProperty("--custom-backdrop", state.customPalette.backdrop);
     root.style.setProperty("--custom-accent", state.customPalette.accent);
+    root.style.setProperty("--custom-backdrop-ink", readableInk(state.customPalette.backdrop));
+    root.style.setProperty("--custom-accent-ink", readableInk(state.customPalette.accent));
   }
 
   function selectWorld(worldId, applyDefaults = true) {
@@ -279,7 +302,6 @@
       history.replaceState(null, "", `#${world.id}`);
     }
 
-    el.worldTagline.textContent = world.tagline;
     el.plaqueSub.textContent = state.eventName || "Party Time";
     el.btnCustomColors.hidden = world.id !== "custom";
 
@@ -300,16 +322,86 @@
   }
 
   function renderWorldPills() {
-    el.worldPills.innerHTML = "";
-    WORLDS.forEach((w) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "world-pill" + (w.id === state.worldId ? " is-active" : "");
-      btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(w.id === state.worldId));
-      btn.innerHTML = `<span class="world-swatch" style="background: linear-gradient(135deg, ${w.swatchA} 50%, ${w.swatchB} 50%);"></span><span>${w.name}</span>`;
-      btn.addEventListener("click", () => selectWorld(w.id, true));
-      el.worldPills.appendChild(btn);
+    if (!el.worldPills.childElementCount) {
+      WORLDS.forEach((w) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "world-pill";
+        btn.dataset.worldId = w.id;
+        btn.setAttribute("role", "tab");
+        btn.innerHTML = `<span class="world-swatch" style="background: linear-gradient(135deg, ${w.swatchA} 50%, ${w.swatchB} 50%);"></span><span>${w.name}</span>`;
+        btn.addEventListener("click", () => selectWorld(w.id, true));
+        el.worldPills.appendChild(btn);
+      });
+    }
+    [...el.worldPills.children].forEach((btn) => {
+      const active = btn.dataset.worldId === state.worldId;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+      if (active) {
+        const track = el.worldPills;
+        track.scrollTo({ left: btn.offsetLeft - (track.clientWidth - btn.offsetWidth) / 2, behavior: "smooth" });
+      }
+    });
+  }
+
+  /** Stand-in portraits so film and strip choices show a picture before any photo exists. */
+  let samplePhotos = null;
+  function getSamplePhotos() {
+    samplePhotos ??= ["#ffc928", "#7fc8f8", "#ff9bb8", "#9ad9a5"].map((color, i) => {
+      const c = document.createElement("canvas");
+      c.width = 480;
+      c.height = 360;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.scale(0.5, 0.5);
+      drawBoothCharacter(ctx, 340 + (i % 2) * 30, 490 - i * 8, 1, "#ffd8be", "#18191d", i * 1.7, 0);
+      drawBoothCharacter(ctx, 620 - (i % 2) * 30, 500 + i * 6, 0.94, "#c98d66", "#2046ff", i * 1.7, 1);
+      return c;
+    });
+    return samplePhotos;
+  }
+
+  function renderStripThumb(tplId) {
+    const canvas = el.templateTabs.querySelector(`[data-template="${tplId}"] canvas`);
+    const shared = {
+      filmStock: getFilm("natural"),
+      useGrain: false,
+      useLeak: false,
+      photos: getSamplePhotos(),
+      fallbackSource: null,
+    };
+    if (tplId === "classic") {
+      Renderer.renderPrint(canvas, {
+        ...buildClassicRenderOptions(0.25),
+        ...shared,
+        layoutId: "strip4",
+        stripStyle: STRIP_STYLES[0],
+        fontScale: 1,
+        stickers: [],
+        doodles: [],
+      });
+      return;
+    }
+    Templates.renderTemplate(canvas, {
+      ...state.template,
+      templateId: tplId,
+      ...getTemplateDefaults(tplId),
+      ...shared,
+      printMode: "single",
+      stickersOverlay: [],
+      doodles: [],
+      fontScale: 1,
+      scale: 0.25,
+    });
+  }
+
+  function renderTemplateThumbs() {
+    if (!Templates) return;
+    TEMPLATE_IDS.forEach((tplId) => {
+      renderStripThumb(tplId);
+      loadTemplateFonts(tplId, () => renderStripThumb(tplId));
     });
   }
 
@@ -321,7 +413,13 @@
       btn.className = "film-chip" + (f.id === state.filmId ? " is-active" : "");
       btn.setAttribute("role", "radio");
       btn.setAttribute("aria-checked", String(f.id === state.filmId));
-      btn.innerHTML = `<span class="film-chip-title">${f.name}</span><span class="film-chip-sub">${f.short}</span>`;
+      const thumb = document.createElement("canvas");
+      thumb.width = 160;
+      thumb.height = 120;
+      Renderer.drawFilmPhoto(thumb.getContext("2d"), getSamplePhotos()[0], { x: 0, y: 0, w: 160, h: 120 }, f, false, false);
+      const name = document.createElement("span");
+      name.textContent = f.name;
+      btn.append(thumb, name);
       btn.addEventListener("click", () => {
         state.filmId = f.id;
         renderFilmGrid();
@@ -418,7 +516,7 @@
   function renderFilmstripTray() {
     const shots = getActiveShotCount();
     el.filmstripFrames.innerHTML = "";
-    el.filmstripFrames.style.gridTemplateColumns = `repeat(${shots}, 1fr)`;
+    el.filmstripFrames.style.setProperty("--shots", shots);
     for (let i = 0; i < shots; i++) {
       const slot = document.createElement("div");
       slot.className = "film-slot" + (state.photos[i] ? " is-filled" : "");
@@ -430,10 +528,10 @@
         slot.appendChild(img);
         const badge = document.createElement("span");
         badge.className = "slot-badge";
-        badge.textContent = `#${i + 1}`;
+        badge.textContent = String(i + 1);
         slot.appendChild(badge);
       } else {
-        slot.textContent = `0${i + 1}`;
+        slot.textContent = String(i + 1);
       }
 
       slot.addEventListener("click", () => {
@@ -498,42 +596,43 @@
       customPalette: state.customPalette,
       stickers: state.stickers,
       doodles: state.doodles,
+      fontScale: state.template.fontScale,
       scale,
     };
   }
 
-  // Colour-drag preview: at most one redraw per frame, reusing filtered photos
-  let colorPreviewFrame = 0;
-  let colorPreviewCache = null;
+  // Preview while a colour or slider is dragged: at most one redraw per frame, reusing filtered photos
+  let dragPreviewFrame = 0;
+  let dragPreviewCache = null;
 
-  function scheduleColorPreview() {
-    cancelAnimationFrame(colorPreviewFrame);
-    colorPreviewFrame = requestAnimationFrame(() => {
-      colorPreviewFrame = 0;
-      colorPreviewCache ??= new Map();
+  function scheduleDragPreview() {
+    cancelAnimationFrame(dragPreviewFrame);
+    dragPreviewFrame = requestAnimationFrame(() => {
+      dragPreviewFrame = 0;
+      dragPreviewCache ??= new Map();
       if (state.template.templateId === "classic" || !Templates) {
         Renderer.renderPrint(el.liveProofCanvas, {
           ...buildClassicRenderOptions(0.62),
-          photoCache: colorPreviewCache,
+          photoCache: dragPreviewCache,
         });
         return;
       }
       Templates.renderTemplate(el.liveProofCanvas, {
         ...buildTemplateRenderOptions(0.34),
-        photoCache: colorPreviewCache,
+        photoCache: dragPreviewCache,
       });
     });
   }
 
-  function endColorPreview() {
-    cancelAnimationFrame(colorPreviewFrame);
-    colorPreviewFrame = 0;
-    colorPreviewCache = null;
+  function endDragPreview() {
+    cancelAnimationFrame(dragPreviewFrame);
+    dragPreviewFrame = 0;
+    dragPreviewCache = null;
   }
 
   function renderProofWall() {
     // A full render replaces any drag preview and drops its cached photos
-    endColorPreview();
+    endDragPreview();
     const tplId = state.template.templateId;
     if (tplId !== "classic" && Templates) {
       Templates.renderTemplate(el.liveProofCanvas, buildTemplateRenderOptions(0.34));
@@ -553,7 +652,7 @@
   // Full-Scale Proof modal: browse templates, commit only on "Use this frame"
   // =========================================================================
 
-  // The template tabs define which templates exist and their order
+  // The template cards define which templates exist and their order
   const TEMPLATE_IDS = [...el.templateTabs.querySelectorAll(".tpl-tab")].map((btn) => btn.dataset.template);
   let proofIndex = 0;
 
@@ -576,8 +675,7 @@
           : { ...state.template, templateId: tplId, ...getTemplateDefaults(tplId) };
       Templates.renderTemplate(el.modalStripCanvas, buildTemplateRenderOptions(0.3, template));
     }
-    el.modalStripCounter.textContent = "300 DPI";
-    el.modalStripName.textContent = tplId.toUpperCase();
+    el.modalStripLabel.textContent = `300 DPI — ${tplId.toUpperCase()}`;
   }
 
   function cycleProofTemplate(delta) {
@@ -640,7 +738,7 @@
       await el.cameraVideo.play();
       el.viewfinderScreen.classList.remove("is-virtual");
       el.cameraFallback.hidden = true;
-      el.vfRec.textContent = "● WEBCAM";
+      el.vfRec.textContent = "Webcam";
       el.btnSwitchVirtual.textContent = "Use Virtual Studio";
       await refreshCameraList();
       renderProofWall();
@@ -662,7 +760,7 @@
     state.sourceMode = "virtual";
     el.viewfinderScreen.classList.add("is-virtual");
     el.cameraFallback.hidden = true;
-    el.vfRec.textContent = "● VIRTUAL LAB";
+    el.vfRec.textContent = "Virtual Studio";
     el.btnSwitchVirtual.textContent = "Connect Webcam";
 
     if (state.virtualAnimId) return;
@@ -913,7 +1011,7 @@
     renderFilmstripTray();
     renderProofWall();
 
-    setBusyStatus(true, "CAPTURING SEQUENCE...");
+    setBusyStatus(true, "Taking photos");
 
     for (let i = 0; i < totalShots; i++) {
       if (quickSingle) {
@@ -922,7 +1020,7 @@
         const frame = captureSingleCanvasFrame();
         if (frame) state.photos[i] = frame;
       } else {
-        const frame = await runCountdownAndShoot(`FRAME ${i + 1} / ${totalShots}`);
+        const frame = await runCountdownAndShoot(`Photo ${i + 1} of ${totalShots}`);
         if (frame) state.photos[i] = frame;
       }
       renderFilmstripTray();
@@ -933,7 +1031,7 @@
     state.isCapturing = false;
     el.btnShutter.disabled = false;
     el.btnInstantSnap.disabled = false;
-    setBusyStatus(false, "PRINT LOCKED · EDIT OR EXPORT");
+    setBusyStatus(false, "Print ready");
 
     enterDarkroomMode();
   }
@@ -946,14 +1044,14 @@
     }
 
     state.isCapturing = true;
-    setBusyStatus(true, `RETAKING FRAME #0${slotIndex + 1}...`);
-    const frame = await runCountdownAndShoot(`RETAKE #0${slotIndex + 1}`);
+    setBusyStatus(true, `Retaking photo ${slotIndex + 1}`);
+    const frame = await runCountdownAndShoot(`Retake photo ${slotIndex + 1}`);
     if (frame) state.photos[slotIndex] = frame;
 
     renderFilmstripTray();
     renderProofWall();
     state.isCapturing = false;
-    setBusyStatus(false, "FRAME UPDATED");
+    setBusyStatus(false, "Photo replaced");
   }
 
   // =========================================================================
@@ -961,8 +1059,7 @@
   // =========================================================================
 
   function enterDarkroomMode() {
-    el.proofModeCode.textContent = "DARKROOM STUDIO";
-    el.proofModeTitle.textContent = "Final Print";
+    el.proofModeTitle.textContent = "Finish your print";
     el.proofPreNote.hidden = true;
     el.darkroomTools.hidden = false;
     el.btnNewSession.hidden = false;
@@ -978,8 +1075,7 @@
   }
 
   function exitDarkroomMode() {
-    el.proofModeCode.textContent = "LIVE PROOF";
-    el.proofModeTitle.textContent = "Print Sheet";
+    el.proofModeTitle.textContent = "Your print";
     el.proofPreNote.hidden = false;
     el.darkroomTools.hidden = true;
     el.btnNewSession.hidden = true;
@@ -993,7 +1089,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "micro-btn";
-      btn.textContent = `↻ #0${idx + 1}`;
+      btn.textContent = `Photo ${idx + 1}`;
       btn.addEventListener("click", () => retakeSingleSlot(idx));
       el.retakeChips.appendChild(btn);
     });
@@ -1076,22 +1172,9 @@
       });
       return out;
     }
-    const stripStyle = STRIP_STYLES[state.stripIndex] || STRIP_STYLES[0];
     Renderer.renderPrint(out, {
-      layoutId: state.layoutId,
-      stripStyle,
-      filmStock: getFilm(state.filmId),
-      useGrain: state.grain,
-      useLeak: state.leak,
-      photos: state.photos,
+      ...buildClassicRenderOptions(1),
       fallbackSource: null,
-      eventName: state.eventName,
-      eventSub: state.eventSub,
-      sessionNo: state.sessionNo,
-      customPalette: state.customPalette,
-      stickers: state.stickers,
-      doodles: state.doodles,
-      scale: 1,
       ...overrides,
     });
     return out;
@@ -1117,7 +1200,7 @@
   }
 
   let activeSaveBlob = null;
-  let activeSaveFilename = "prism-booth.png";
+  let activeSaveFilename = "prismbooth.png";
   let activeSaveObjectUrl = null;
 
   function triggerBlobDownload(blob, filename) {
@@ -1159,8 +1242,8 @@
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({
-          title: state.eventName || "PRISM//BOOTH Print",
-          text: "Fresh from PRISM//BOOTH!",
+          title: state.eventName || "PrismBooth Print",
+          text: "Fresh from PrismBooth!",
           files: [file],
         });
         showToast("Shared!");
@@ -1177,7 +1260,7 @@
     const out = buildFullResExportCanvas();
     const dataUrl = out.toDataURL("image/png");
     const blob = dataUrlToBlob(dataUrl);
-    const slug = (state.eventName || "prism-booth").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const slug = (state.eventName || "prismbooth").toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const filename = `${slug}-${String(state.sessionNo).padStart(3, "0")}.png`;
 
     if (isMobileDevice() && !silent) {
@@ -1205,7 +1288,7 @@
     await sleep(50);
     try {
       const blob = buildAnimatedGif();
-      const slug = (state.eventName || "prism-booth").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      const slug = (state.eventName || "prismbooth").toLowerCase().replace(/[^a-z0-9]+/g, "-");
       const filename = `${slug}-${String(state.sessionNo).padStart(3, "0")}.gif`;
 
       if (isMobileDevice()) {
@@ -1226,7 +1309,7 @@
     const out = buildFullResExportCanvas();
     const dataUrl = out.toDataURL("image/png");
     const blob = dataUrlToBlob(dataUrl);
-    const slug = (state.eventName || "prism-booth").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const slug = (state.eventName || "prismbooth").toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const filename = `${slug}-${String(state.sessionNo).padStart(3, "0")}.png`;
 
     const shared = await shareFileWithSheet(blob, filename);
@@ -1285,7 +1368,7 @@
       exitDarkroomMode();
       renderFilmstripTray();
       renderProofWall();
-      setBusyStatus(false, "STANDBY · READY TO SHOOT");
+      setBusyStatus(false, "Ready to shoot");
     };
 
     if (animateIris) {
@@ -1331,7 +1414,7 @@
       el.modalInfoBody.innerHTML = `
         <p><strong>Zero servers. Zero uploads.</strong></p>
         <p>All webcam frames, film simulations, light leaks, stickers, PNG prints, and animated GIFs are computed locally inside your browser.</p>
-        <p>Clicking <strong>Done &amp; Wipe Session</strong> clears captured frames from memory and cycles the reel counter for the next guest.</p>
+        <p>Clicking <strong>Done, wipe my photos</strong> clears captured frames from memory and cycles the reel counter for the next guest.</p>
       `;
     } else if (kind === "shortcuts") {
       el.modalInfoTitle.textContent = "Keyboard Shortcuts";
@@ -1344,11 +1427,11 @@
         <p><kbd>Esc</kbd> — Close the open window</p>
       `;
     } else {
-      el.modalInfoTitle.textContent = "PRISM//BOOTH Studio Guide";
+      el.modalInfoTitle.textContent = "How it works";
       el.modalInfoBody.innerHTML = `
-        <p><strong>1. Pick a Studio World:</strong> Switch between Bauhaus Studio, Risograph Zine, Tokyo Purikura, Cyber CRT, Noir Darkroom, Matcha Press, or Custom Studio.</p>
-        <p><strong>2. Dial Film &amp; Format:</strong> Combine 8 film stocks with Grain, Light Leak, and 4 print formats while watching the live Print Proofing Wall update in real time.</p>
-        <p><strong>3. Shoot &amp; Decorate:</strong> Press the Shutter button (or <kbd>Space</kbd>), retake any individual frame, stamp stickers or doodle on your print, then download PNG or Animated GIF.</p>
+        <p><strong>1. Set up your strip.</strong> Pick a booth theme and a strip design, then adjust its colors, film and text. The print on the side shows the result.</p>
+        <p><strong>2. Take your photos.</strong> Press the shutter button or <kbd>Space</kbd>. The countdown runs before each photo.</p>
+        <p><strong>3. Finish and save.</strong> Retake any single photo, add stickers or draw on the print, then download it or save it as a GIF.</p>
       `;
     }
     openModal(el.modalInfo);
@@ -1465,8 +1548,32 @@
     Object.assign(state.template, { templateId: tplId }, getTemplateDefaults(tplId));
     loadTemplateFonts(tplId, renderProofWall);
     syncTemplateEditorUI();
+    showTemplateCategory(templateCard(tplId).dataset.category);
     renderFilmstripTray();
     renderProofWall();
+    saveSettings();
+  }
+
+  function templateCard(tplId) {
+    return el.templateTabs.querySelector(`[data-template="${tplId}"]`);
+  }
+
+  function showTemplateCategory(category) {
+    el.templateCategories.querySelectorAll(".category-chip").forEach((chip) => {
+      const active = chip.dataset.category === category;
+      chip.classList.toggle("is-active", active);
+      chip.setAttribute("aria-pressed", String(active));
+    });
+    el.templateTabs.querySelectorAll(".tpl-tab").forEach((card) => {
+      card.hidden = card.dataset.category !== category;
+    });
+  }
+
+  /** Sets a style value, redraws the print and remembers the look. */
+  function commitTemplateStyle(changes) {
+    Object.assign(state.template, changes);
+    renderProofWall();
+    saveSettings();
   }
 
   function syncTemplateEditorUI() {
@@ -1475,7 +1582,9 @@
     const isLibrary = Boolean(Templates?.getLibraryTemplate(t.templateId));
 
     el.templateTabs.querySelectorAll(".tpl-tab").forEach((btn) => {
-      btn.classList.toggle("is-active", btn.dataset.template === t.templateId);
+      const active = btn.dataset.template === t.templateId;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-checked", String(active));
     });
 
     el.printModeRow.hidden = isClassic;
@@ -1492,8 +1601,9 @@
       node.hidden = isClassic || !allowed.includes(isLibrary ? "library" : t.templateId);
     });
 
-    const textAccordion = document.querySelector(".text-editor-accordion");
-    if (textAccordion) textAccordion.hidden = isClassic;
+    document.querySelectorAll("[data-hide-for-classic]").forEach((node) => {
+      node.hidden = isClassic;
+    });
 
     // Preset swatches
     if (!isClassic && Templates) {
@@ -1507,12 +1617,13 @@
         const swB = p.swatchB || p.border || p.bg;
         btn.innerHTML = `<span class="preset-dot" style="background:linear-gradient(135deg,${swA} 50%,${swB} 50%)"></span><span>${p.name}</span>`;
         btn.addEventListener("click", () => {
-          t.presetId = p.id;
-          t.bgColor = p.bg;
-          if (p.border) t.borderColor = p.border;
-          if (p.text) t.textColor = p.text;
+          commitTemplateStyle({
+            presetId: p.id,
+            bgColor: p.bg,
+            borderColor: p.border || t.borderColor,
+            textColor: p.text || t.textColor,
+          });
           syncTemplateEditorUI();
-          renderProofWall();
         });
         el.tplPresetSwatches.appendChild(btn);
       });
@@ -1520,20 +1631,19 @@
       // Sticker toggles
       el.tplStickerToggles.innerHTML = "";
       Templates.STICKER_LIST.forEach((st) => {
-        const lbl = document.createElement("label");
-        lbl.className = "sticker-toggle-chip";
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.checked = Boolean(t.stickers[st.id]);
-        cb.addEventListener("change", () => {
-          t.stickers[st.id] = cb.checked;
-          renderProofWall();
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "sticker-toggle-chip";
+        chip.title = st.hint || st.name;
+        chip.setAttribute("aria-label", st.name);
+        chip.setAttribute("aria-pressed", String(Boolean(t.stickers[st.id])));
+        chip.textContent = st.emoji;
+        chip.addEventListener("click", () => {
+          const on = !t.stickers[st.id];
+          chip.setAttribute("aria-pressed", String(on));
+          commitTemplateStyle({ stickers: { ...t.stickers, [st.id]: on } });
         });
-        const sp = document.createElement("span");
-        sp.textContent = st.label;
-        lbl.appendChild(cb);
-        lbl.appendChild(sp);
-        el.tplStickerToggles.appendChild(lbl);
+        el.tplStickerToggles.appendChild(chip);
       });
     }
 
@@ -1552,21 +1662,39 @@
     el.tplBrand.value = t.brand;
     el.tplSubbrand.value = t.subbrand;
     el.tplFont.value = t.fontFamily;
+    syncFontScale();
     el.tplFxBold.checked = t.fxBold;
     el.tplFxOutline.checked = t.fxOutline;
     el.tplFxCurved.checked = t.fxCurved;
   }
 
+  function syncFontScale() {
+    const percent = `${Math.round(state.template.fontScale * 100)}%`;
+    el.tplFontScale.value = String(Math.round(state.template.fontScale * 100));
+    el.tplFontScale.setAttribute("aria-valuetext", percent);
+    el.tplFontScaleValue.textContent = percent;
+  }
+
   function bindTemplateEvents() {
+    el.templateCategories.querySelectorAll(".category-chip").forEach((chip) => {
+      chip.addEventListener("click", () => showTemplateCategory(chip.dataset.category));
+    });
+
+    const setAllStickers = (on) => {
+      commitTemplateStyle({ stickers: Object.fromEntries(Templates.STICKER_LIST.map((st) => [st.id, on])) });
+      syncTemplateEditorUI();
+    };
+    document.getElementById("btn-stickers-all").addEventListener("click", () => setAllStickers(true));
+    document.getElementById("btn-stickers-none").addEventListener("click", () => setAllStickers(false));
+
     el.templateTabs.querySelectorAll(".tpl-tab").forEach((btn) => {
       btn.addEventListener("click", () => applyTemplateDefaults(btn.dataset.template));
     });
 
     el.printModeRow.querySelectorAll(".mode-chip").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.template.printMode = btn.dataset.printMode;
+        commitTemplateStyle({ printMode: btn.dataset.printMode });
         syncTemplateEditorUI();
-        renderProofWall();
       });
     });
 
@@ -1574,12 +1702,9 @@
       // Dragging only repaints the live preview; "change" does the full render
       input.addEventListener("input", () => {
         state.template[key] = input.value;
-        scheduleColorPreview();
+        scheduleDragPreview();
       });
-      input.addEventListener("change", () => {
-        state.template[key] = input.value;
-        renderProofWall();
-      });
+      input.addEventListener("change", () => commitTemplateStyle({ [key]: input.value }));
     };
     bindTplColor(el.tplColorBg, "bgColor");
     bindTplColor(el.tplColorBorder, "borderColor");
@@ -1604,18 +1729,45 @@
     bindTplInput(el.tplSubbrand, "subbrand");
 
     el.tplFont.addEventListener("change", () => {
-      state.template.fontFamily = el.tplFont.value;
-      renderProofWall();
+      commitTemplateStyle({ fontFamily: el.tplFont.value });
+      document.fonts.load(`40px ${el.tplFont.value}`).then(renderProofWall).catch(() => {});
     });
+    el.tplFontScale.addEventListener("input", () => {
+      state.template.fontScale = Number(el.tplFontScale.value) / 100;
+      syncFontScale();
+      scheduleDragPreview();
+    });
+    el.tplFontScale.addEventListener("change", () => commitTemplateStyle({ fontScale: Number(el.tplFontScale.value) / 100 }));
     const bindTplCheck = (input, key) => {
-      input.addEventListener("change", () => {
-        state.template[key] = input.checked;
-        renderProofWall();
-      });
+      input.addEventListener("change", () => commitTemplateStyle({ [key]: input.checked }));
     };
     bindTplCheck(el.tplFxBold, "fxBold");
     bindTplCheck(el.tplFxOutline, "fxOutline");
     bindTplCheck(el.tplFxCurved, "fxCurved");
+  }
+
+  function bindPanelTabs() {
+    const tabs = [...document.querySelectorAll("#panel-tabs .panel-tab")];
+    const select = (tab) => {
+      tabs.forEach((t) => {
+        const active = t === tab;
+        t.setAttribute("aria-selected", String(active));
+        t.tabIndex = active ? 0 : -1;
+        document.getElementById(t.getAttribute("aria-controls")).hidden = !active;
+      });
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        // Keep the global arrow shortcut (frame style) from firing too
+        e.preventDefault();
+        e.stopPropagation();
+        const next = tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+        select(next);
+        next.focus();
+      });
+    });
   }
 
   function bindEvents() {
@@ -1623,8 +1775,6 @@
       const next = !AudioFX.isMuted();
       AudioFX.setMuted(next);
       el.btnSound.setAttribute("aria-pressed", String(!next));
-      el.soundIcon.textContent = next ? "🔇" : "🔊";
-      el.btnSound.querySelector(".tool-label").textContent = next ? "Muted" : "Audio On";
     });
 
     document.getElementById("btn-fullscreen").addEventListener("click", () => {
@@ -1780,7 +1930,7 @@
       input.addEventListener("input", () => {
         state.customPalette[key] = input.value;
         applyCustomCssVars();
-        scheduleColorPreview();
+        scheduleDragPreview();
       });
       input.addEventListener("change", () => {
         state.customPalette[key] = input.value;
@@ -1838,17 +1988,19 @@
         return;
       }
 
-      const tag = document.activeElement?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-
       if (e.key === "Escape") {
         document.querySelectorAll(".modal-backdrop:not([hidden])").forEach((m) => closeModal(m));
         return;
       }
 
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
       if (document.querySelector(".modal-backdrop:not([hidden])")) return;
 
       if (e.code === "Space") {
+        // Space opens and closes a focused section instead of taking photos
+        if (tag === "SUMMARY") return;
         e.preventDefault();
         if (!isDarkroomOpen()) {
           AudioFX.playLever();
@@ -1886,8 +2038,12 @@
 
     bindEvents();
     bindTemplateEvents();
+    bindPanelTabs();
     syncTemplateEditorUI();
+    showTemplateCategory(templateCard(state.template.templateId).dataset.category);
+    loadTemplateFonts(state.template.templateId, renderProofWall);
     selectWorld(startWorld, true);
+    renderTemplateThumbs();
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => renderProofWall());

@@ -1,5 +1,5 @@
 /**
- * PRISM//BOOTH — Studio Worlds, Film Emulsions, Formats, Borders & Stickers
+ * PrismBooth — Studio Worlds, Film Emulsions, Formats, Borders & Stickers
  */
 
 window.BOOTH_DATA = (function () {

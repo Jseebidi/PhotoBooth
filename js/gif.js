@@ -1,5 +1,5 @@
 /**
- * PRISM//BOOTH — Pure-JS Animated GIF89a Encoder
+ * PrismBooth — Pure-JS Animated GIF89a Encoder
  * Uses per-frame 15-bit Median-Cut adaptive 256-color palettes + Floyd-Steinberg dithering
  * and standard variable-width LZW compression for photographic-quality GIFs.
  */
