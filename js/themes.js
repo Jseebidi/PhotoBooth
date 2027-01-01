@@ -27,7 +27,7 @@ window.BOOTH_DATA = (function () {
       stickers: ["✦", "🔥", "🌈", "✌️", "🍊", "💥", "🎨", "✨"],
     },
     {
-      id: "purikura",
+      id: "tokyo",
       name: "Tokyo Purikura",
       tagline: "Holographic Arcade Pop",
       swatchA: "#ff69b4",

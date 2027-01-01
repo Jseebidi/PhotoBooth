@@ -11,6 +11,9 @@
 
   const STORAGE_KEY = "prism_booth_settings_v2";
 
+  // Ids that older links may still use in the address
+  const THEME_ALIASES = { purikura: "tokyo" };
+
   const SHUTTER_TIMES = [0, 2, 3, 5, 10];
   const SHOT_PAUSES = ["short", "normal", "timer"];
 
@@ -33,7 +36,7 @@
     cameraId: "default",
     customPalette: {
       backdrop: "#eef1ff",
-      accent: "#ff4d1c",
+      accent: "#a8553a",
       strip: "#ffffff",
       ink: "#141416",
     },
@@ -249,7 +252,14 @@
       if (typeof saved.leak === "boolean") state.leak = saved.leak;
       if (typeof saved.grid === "boolean") state.grid = saved.grid;
       if (typeof saved.sessionNo === "number") state.sessionNo = saved.sessionNo;
-      if (saved.customPalette) state.customPalette = { ...state.customPalette, ...saved.customPalette };
+      if (WORLDS.some((w) => w.id === saved.themeId)) state.worldId = saved.themeId;
+      if (saved.customPalette) {
+        state.customPalette = { ...state.customPalette, ...saved.customPalette };
+        // The old bright default, never changed by the visitor
+        if (saved.customPalette.backdrop === "#eef1ff" && saved.customPalette.accent === "#ff4d1c") {
+          state.customPalette.accent = "#a8553a";
+        }
+      }
       if (saved.template && TEMPLATE_IDS.includes(saved.template.templateId)) {
         for (const key of SAVED_TEMPLATE_KEYS) {
           if (typeof saved.template[key] === typeof state.template[key]) state.template[key] = saved.template[key];
@@ -277,6 +287,7 @@
           leak: state.leak,
           grid: state.grid,
           sessionNo: state.sessionNo,
+          themeId: state.worldId,
           customPalette: state.customPalette,
           template: Object.fromEntries(SAVED_TEMPLATE_KEYS.map((key) => [key, state.template[key]])),
         })
@@ -303,13 +314,21 @@
     const root = document.documentElement;
     root.style.setProperty("--custom-backdrop", state.customPalette.backdrop);
     root.style.setProperty("--custom-accent", state.customPalette.accent);
-    root.style.setProperty("--custom-backdrop-ink", readableInk(state.customPalette.backdrop));
+    root.style.setProperty("--custom-backdrop-text", readableInk(state.customPalette.backdrop));
+    root.style.setProperty("--custom-accent-text", readableInk(state.customPalette.accent));
+  }
+
+  /** Theme named in the address, if any. */
+  function themeFromHash() {
+    const id = window.location.hash.replace("#", "").toLowerCase();
+    const themeId = THEME_ALIASES[id] || id;
+    return WORLDS.some((w) => w.id === themeId) ? themeId : null;
   }
 
   function selectWorld(worldId, applyDefaults = true) {
     const world = getWorld(worldId);
     state.worldId = world.id;
-    document.documentElement.dataset.world = world.id;
+    document.documentElement.setAttribute("data-theme", world.id);
     if (window.location.hash !== `#${world.id}`) {
       history.replaceState(null, "", `#${world.id}`);
     }
@@ -331,6 +350,9 @@
     updateViewfinderLook();
     renderFilmstripTray();
     renderProofWall();
+    // The Virtual Studio repaints on the next frame, so the print needs its new backdrop then
+    if (state.sourceMode === "virtual") requestAnimationFrame(renderProofWall);
+    saveSettings();
   }
 
   function renderWorldPills() {
@@ -339,7 +361,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "world-pill";
-        btn.dataset.worldId = w.id;
+        btn.dataset.theme = w.id;
         btn.setAttribute("role", "tab");
         btn.innerHTML = `<span class="world-swatch" style="background: linear-gradient(135deg, ${w.swatchA} 50%, ${w.swatchB} 50%);"></span><span>${w.name}</span>`;
         btn.addEventListener("click", () => selectWorld(w.id, true));
@@ -347,7 +369,7 @@
       });
     }
     [...el.worldPills.children].forEach((btn) => {
-      const active = btn.dataset.worldId === state.worldId;
+      const active = btn.dataset.theme === state.worldId;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", String(active));
       if (active) {
@@ -2072,7 +2094,7 @@
       state.flash = true;
       state.hostAutosave = false;
       state.autoWipe = true;
-      state.customPalette = { backdrop: "#eef1ff", accent: "#ff4d1c", strip: "#ffffff", ink: "#141416" };
+      state.customPalette = { backdrop: "#eef1ff", accent: "#a8553a", strip: "#ffffff", ink: "#141416" };
       syncSettingsInputs();
       applyCustomCssVars();
       saveSettings();
@@ -2146,8 +2168,8 @@
     });
 
     window.addEventListener("hashchange", () => {
-      const hashId = window.location.hash.replace("#", "").toLowerCase();
-      if (WORLDS.some((w) => w.id === hashId)) selectWorld(hashId, true);
+      const themeId = themeFromHash();
+      if (themeId) selectWorld(themeId, true);
     });
   }
 
@@ -2155,16 +2177,13 @@
     loadSettings();
     el.sessionCounter.textContent = `REEL #${String(state.sessionNo).padStart(3, "0")}`;
 
-    const initialHash = window.location.hash.replace("#", "").toLowerCase();
-    const startWorld = WORLDS.some((w) => w.id === initialHash) ? initialHash : "bauhaus";
-
     bindEvents();
     bindTemplateEvents();
     bindPanelTabs();
     syncTemplateEditorUI();
     showTemplateCategory(templateCard(state.template.templateId).dataset.category);
     loadTemplateFonts(state.template.templateId, renderProofWall);
-    selectWorld(startWorld, true);
+    selectWorld(themeFromHash() || state.worldId, true);
     renderTemplateThumbs();
 
     if (document.fonts && document.fonts.ready) {

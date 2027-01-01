@@ -55,7 +55,7 @@ The **Shutter Timer** and **Pause between shots** selectors sit above the shutte
 | Matcha Press | Botanical editorial paper |
 | Custom Studio | Four-part user-defined palette |
 
-The interface itself stays neutral, light or dark, so the photos and strips carry the color. Each world sets the Virtual Studio backdrop along with recommended film, frame styles, and stickers. Custom Studio also applies your backdrop and accent colors to the page.
+Each world repaints the whole interface in its own muted palette and sets the Virtual Studio backdrop, along with recommended film, frame styles, and stickers. Custom Studio builds its palette from your backdrop and accent colors. Your last world is remembered.
 
 ## Privacy
 
