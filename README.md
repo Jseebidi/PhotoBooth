@@ -8,7 +8,7 @@
 
 PrismBooth turns a webcam, virtual studio, or imported photos into a polished keepsake print.
 
-- Capture 1, 3, or 4-frame sequences with an adjustable countdown
+- Capture 1, 3, or 4-frame sequences with a 0, 2, 3, 5, or 10-second shutter timer and an adjustable pause between shots
 - Choose from 7 visual worlds and 8 analog-inspired film stocks
 - Print in 4-cut strip, 2×2 sheet, 3-act reel, or hero instant layouts
 - Pick from 18 photostrip templates, as a single 2×6 strip or a dual 4×6 print
@@ -38,10 +38,10 @@ PrismBooth turns a webcam, virtual studio, or imported photos into a polished ke
 | `G` | Toggle the rule-of-thirds grid |
 | `F` | Cycle to the next film stock |
 | `←` / `→` | Change the Classic frame style, or browse templates in the Full-Scale Proof |
-| `Esc` | Close an open modal |
+| `Esc` | Close an open modal, or cancel a capture in progress |
 | Zoom | Preview the print at full scale |
 
-The settings panel also controls countdown length, camera input, screen flash, mirrored capture, kiosk auto-download, and the two-minute privacy wipe.
+The **Shutter Timer** and **Pause between shots** selectors sit above the shutter button. The settings panel controls camera input, screen flash, mirrored capture, kiosk auto-download, and the two-minute privacy wipe.
 
 ## Visual worlds
 

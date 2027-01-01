@@ -1087,6 +1087,30 @@ kbd {
   font-family: var(--font-display);
   font-size: clamp(7rem, 20vw, 15rem);
   line-height: 1;
+  display: block;
+}
+
+.countdown-num.is-pulsing {
+  animation: countdown-pulse 1s ease-out both;
+}
+
+@keyframes countdown-pulse {
+  0% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  22% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(0.96);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.8);
+    opacity: 0.25;
+  }
 }
 
 .countdown-pose {
@@ -1256,6 +1280,63 @@ kbd {
   background: rgba(0, 0, 0, 0.72);
   color: #ffffff;
   font-size: 0.75rem;
+}
+
+/* Shutter timing */
+
+.timer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 20px;
+  margin-top: 14px;
+}
+
+.timer-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.timer-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.timer-pills {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--booth-ink) 14%, transparent);
+}
+
+.timer-pill {
+  flex: 1 0 auto;
+  min-width: 40px;
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.timer-pill:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--booth-ink) 18%, transparent);
+}
+
+.timer-pill.is-active,
+.timer-pill.is-active:hover:not(:disabled) {
+  background: var(--booth-ink);
+  color: var(--booth);
+}
+
+.timer-pill:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 /* Shutter */
@@ -1641,7 +1722,6 @@ kbd {
   gap: 16px;
 }
 
-.form-grid-2,
 .color-pickers-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1854,6 +1934,20 @@ kbd {
     font-size: 0.92rem;
   }
 
+  .timer-group {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .timer-pills {
+    width: 100%;
+  }
+
+  .timer-pill {
+    min-height: 44px;
+    padding: 0 4px;
+  }
+
   .shutter-dock {
     grid-template-columns: 1fr;
     justify-items: center;
@@ -1872,7 +1966,6 @@ kbd {
     display: none;
   }
 
-  .form-grid-2,
   .color-pickers-grid {
     grid-template-columns: 1fr;
   }

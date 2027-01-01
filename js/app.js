@@ -11,6 +11,9 @@
 
   const STORAGE_KEY = "prism_booth_settings_v2";
 
+  const SHUTTER_TIMES = [0, 2, 3, 5, 10];
+  const SHOT_PAUSES = ["short", "normal", "timer"];
+
   const state = {
     worldId: "bauhaus",
     filmId: "natural",
@@ -24,6 +27,7 @@
     hostAutosave: false,
     autoWipe: true,
     countdownSeconds: 3,
+    shotPause: "short",
     eventName: "Party Time",
     eventSub: formatToday(),
     cameraId: "default",
@@ -154,6 +158,9 @@
     tplFxCurved: document.getElementById("tpl-fx-curved"),
     btnShutter: document.getElementById("btn-shutter-release"),
     btnInstantSnap: document.getElementById("btn-instant-snap"),
+    btnCancelCapture: document.getElementById("btn-cancel-capture"),
+    shutterTimerPills: document.getElementById("shutter-timer-pills"),
+    shotPausePills: document.getElementById("shot-pause-pills"),
 
     // Live Proofing & Darkroom
     proofModeTitle: document.getElementById("proof-mode-title"),
@@ -186,7 +193,6 @@
     // Settings
     settingEventName: document.getElementById("setting-event-name"),
     settingEventSub: document.getElementById("setting-event-sub"),
-    settingCountdown: document.getElementById("setting-countdown"),
     settingCamera: document.getElementById("setting-camera"),
     settingMirror: document.getElementById("setting-mirror"),
     settingFlash: document.getElementById("setting-flash"),
@@ -230,7 +236,11 @@
       const saved = JSON.parse(raw);
       if (typeof saved.eventName === "string") state.eventName = saved.eventName;
       if (typeof saved.eventSub === "string") state.eventSub = saved.eventSub;
-      if (typeof saved.countdownSeconds === "number") state.countdownSeconds = saved.countdownSeconds;
+      if (typeof saved.countdownSeconds === "number") {
+        // Older visits could save any length from 1 to 10; move those up to the next option
+        state.countdownSeconds = SHUTTER_TIMES.find((t) => t >= saved.countdownSeconds) ?? 10;
+      }
+      if (SHOT_PAUSES.includes(saved.shotPause)) state.shotPause = saved.shotPause;
       if (typeof saved.mirror === "boolean") state.mirror = saved.mirror;
       if (typeof saved.flash === "boolean") state.flash = saved.flash;
       if (typeof saved.hostAutosave === "boolean") state.hostAutosave = saved.hostAutosave;
@@ -258,6 +268,7 @@
           eventName: state.eventName,
           eventSub: state.eventSub,
           countdownSeconds: state.countdownSeconds,
+          shotPause: state.shotPause,
           mirror: state.mirror,
           flash: state.flash,
           hostAutosave: state.hostAutosave,
@@ -872,6 +883,7 @@
   function handleUploadedFiles(fileList) {
     const files = Array.from(fileList || []).filter((f) => f.type.startsWith("image/"));
     if (!files.length) return;
+    cancelCapture();
 
     const maxNeeded = getActiveShotCount();
     const loaded = [];
@@ -969,18 +981,102 @@
     return c;
   }
 
-  function sleep(ms) {
-    return new Promise((res) => setTimeout(res, ms));
+  // Aborting this stops the running sequence and clears whichever timeout it is waiting on
+  let captureController = null;
+
+  function sleep(ms, signal) {
+    return new Promise((resolve, reject) => {
+      const onAbort = () => {
+        clearTimeout(timer);
+        reject(signal.reason);
+      };
+      const timer = setTimeout(() => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve();
+      }, ms);
+      signal?.addEventListener("abort", onAbort, { once: true });
+    });
   }
 
-  async function runCountdownAndShoot(poseLabel) {
-    el.countdownPose.textContent = poseLabel;
-    el.countdownOverlay.hidden = false;
+  function setCapturing(capturing) {
+    state.isCapturing = capturing;
+    el.btnShutter.disabled = capturing;
+    el.btnInstantSnap.hidden = capturing;
+    el.btnCancelCapture.hidden = !capturing;
+    if (!capturing) el.countdownOverlay.hidden = true;
+    syncTimerPills();
+  }
 
-    for (let sec = state.countdownSeconds; sec >= 1; sec--) {
-      el.countdownNum.textContent = String(sec);
-      AudioFX.playTick(sec);
-      await sleep(920);
+  function syncTimerPills() {
+    const sync = (group, value) => {
+      group.querySelectorAll(".timer-pill").forEach((pill) => {
+        const active = pill.dataset.value === String(value);
+        pill.classList.toggle("is-active", active);
+        pill.setAttribute("aria-pressed", String(active));
+        pill.disabled = state.isCapturing;
+      });
+    };
+    sync(el.shutterTimerPills, state.countdownSeconds);
+    sync(el.shotPausePills, state.shotPause);
+  }
+
+  function getShotPauseMs() {
+    if (state.shotPause === "normal") return 2000;
+    // An instant timer still needs a moment between frames, or they would all be the same pose
+    if (state.shotPause === "timer") return Math.max(1, state.countdownSeconds) * 1000;
+    return 1000;
+  }
+
+  function cancelCapture() {
+    if (!captureController) return;
+    const controller = captureController;
+    captureController = null;
+    setCapturing(false);
+    controller.abort();
+  }
+
+  /** Runs a capture with the controls locked. Resolves to false if it was canceled. */
+  async function runCapture(statusText, work) {
+    const controller = new AbortController();
+    const { signal } = controller;
+    captureController = controller;
+    setCapturing(true);
+    setBusyStatus(true, statusText);
+    stopPrivacyTimer();
+    try {
+      if (!getActiveSourceElement()) {
+        startVirtualStudio();
+        await sleep(160, signal);
+      }
+      await work(signal);
+      return true;
+    } catch (err) {
+      if (signal.aborted) return false;
+      throw err;
+    } finally {
+      if (captureController === controller) {
+        captureController = null;
+        setCapturing(false);
+      }
+    }
+  }
+
+  function showCountdownNumber(text) {
+    el.countdownNum.textContent = text;
+    el.countdownNum.classList.remove("is-pulsing");
+    void el.countdownNum.offsetWidth; // Restarts the animation for each number
+    el.countdownNum.classList.add("is-pulsing");
+  }
+
+  async function runCountdownAndShoot(poseLabel, signal) {
+    if (state.countdownSeconds > 0) {
+      el.countdownPose.textContent = poseLabel;
+      el.countdownOverlay.hidden = false;
+      for (let sec = state.countdownSeconds; sec >= 1; sec--) {
+        showCountdownNumber(String(sec));
+        AudioFX.playTick(sec);
+        await sleep(1000, signal);
+      }
     }
 
     el.countdownOverlay.hidden = true;
@@ -989,20 +1085,18 @@
     return captureSingleCanvasFrame();
   }
 
-  async function startPhotoSession(quickSingle = false) {
+  async function pauseBeforeShot(poseLabel, signal) {
+    el.countdownNum.textContent = "";
+    el.countdownPose.textContent = poseLabel;
+    el.countdownOverlay.hidden = false;
+    await sleep(getShotPauseMs(), signal);
+  }
+
+  async function startPhotoSession(singleShot = false) {
     if (state.isCapturing) return;
 
-    if (!getActiveSourceElement()) {
-      startVirtualStudio();
-      await sleep(160);
-    }
-
-    state.isCapturing = true;
-    el.btnShutter.disabled = true;
-    el.btnInstantSnap.disabled = true;
-
-    const totalShots = quickSingle ? 1 : getActiveShotCount();
-    if (quickSingle && state.template.templateId === "classic" && state.layoutId !== "instant1") {
+    const totalShots = singleShot ? 1 : getActiveShotCount();
+    if (singleShot && state.template.templateId === "classic" && state.layoutId !== "instant1") {
       state.layoutId = "instant1";
       renderLayoutPills();
     }
@@ -1013,47 +1107,42 @@
     renderFilmstripTray();
     renderProofWall();
 
-    setBusyStatus(true, "Taking photos");
-
-    for (let i = 0; i < totalShots; i++) {
-      if (quickSingle) {
-        AudioFX.playShutter();
-        triggerFlash();
-        const frame = captureSingleCanvasFrame();
+    const completed = await runCapture("Taking photos", async (signal) => {
+      for (let i = 0; i < totalShots; i++) {
+        if (i > 0) await pauseBeforeShot(`Next: photo ${i + 1} of ${totalShots}`, signal);
+        const frame = await runCountdownAndShoot(`Photo ${i + 1} of ${totalShots}`, signal);
         if (frame) state.photos[i] = frame;
-      } else {
-        const frame = await runCountdownAndShoot(`Photo ${i + 1} of ${totalShots}`);
-        if (frame) state.photos[i] = frame;
+        renderFilmstripTray();
+        renderProofWall();
       }
+    });
+
+    if (!completed) {
+      state.photos = [];
+      exitDarkroomMode();
       renderFilmstripTray();
       renderProofWall();
-      if (i < totalShots - 1) await sleep(400);
+      setBusyStatus(false, "Ready to shoot");
+      return;
     }
 
-    state.isCapturing = false;
-    el.btnShutter.disabled = false;
-    el.btnInstantSnap.disabled = false;
     setBusyStatus(false, "Print ready");
-
     enterDarkroomMode();
   }
 
   async function retakeSingleSlot(slotIndex) {
     if (state.isCapturing) return;
-    if (!getActiveSourceElement()) {
-      startVirtualStudio();
-      await sleep(140);
-    }
 
-    state.isCapturing = true;
-    setBusyStatus(true, `Retaking photo ${slotIndex + 1}`);
-    const frame = await runCountdownAndShoot(`Retake photo ${slotIndex + 1}`);
-    if (frame) state.photos[slotIndex] = frame;
+    const completed = await runCapture(`Retaking photo ${slotIndex + 1}`, async (signal) => {
+      const frame = await runCountdownAndShoot(`Retake photo ${slotIndex + 1}`, signal);
+      if (frame) state.photos[slotIndex] = frame;
+      renderFilmstripTray();
+      renderProofWall();
+    });
 
-    renderFilmstripTray();
-    renderProofWall();
-    state.isCapturing = false;
-    setBusyStatus(false, "Photo replaced");
+    if (completed) setBusyStatus(false, "Photo replaced");
+    else setBusyStatus(false, state.photos.length ? "Print ready" : "Ready to shoot");
+    startPrivacyTimer();
   }
 
   // =========================================================================
@@ -1368,6 +1457,7 @@
   }
 
   function wipeBoothAndReset(animateIris = true) {
+    cancelCapture();
     stopPrivacyTimer();
     state.photos = [];
     state.stickers = [];
@@ -1411,7 +1501,6 @@
   function syncSettingsInputs() {
     el.settingEventName.value = state.eventName;
     el.settingEventSub.value = state.eventSub;
-    el.settingCountdown.value = String(state.countdownSeconds);
     el.settingMirror.checked = state.mirror;
     el.settingFlash.checked = state.flash;
     el.settingHostAutosave.checked = state.hostAutosave;
@@ -1438,13 +1527,13 @@
         <p><kbd>F</kbd> — Cycle film emulsions</p>
         <p><kbd>G</kbd> — Toggle 3×3 viewfinder grid</p>
         <p><kbd>←</kbd> / <kbd>→</kbd> — Switch print border styles, or templates in the Full-Scale Proof</p>
-        <p><kbd>Esc</kbd> — Close the open window</p>
+        <p><kbd>Esc</kbd> — Close the open window, or cancel the countdown</p>
       `;
     } else {
       el.modalInfoTitle.textContent = "How it works";
       el.modalInfoBody.innerHTML = `
         <p><strong>1. Set up your strip.</strong> Pick a booth theme and a strip design, then adjust its colors, film and text. The print on the side shows the result.</p>
-        <p><strong>2. Take your photos.</strong> Press the shutter button or <kbd>Space</kbd>. The countdown runs before each photo.</p>
+        <p><strong>2. Take your photos.</strong> Press the shutter button or <kbd>Space</kbd>. The <strong>Shutter Timer</strong> sets how long you have before each photo.</p>
         <p><strong>3. Finish and save.</strong> Retake any single photo, add stickers or draw on the print, then download it or save it as a GIF.</p>
       `;
     }
@@ -1852,6 +1941,25 @@
       startPhotoSession(true);
     });
 
+    el.btnCancelCapture.addEventListener("click", cancelCapture);
+
+    const bindTimerPills = (group, apply) => {
+      group.addEventListener("click", (e) => {
+        const pill = e.target.closest(".timer-pill");
+        if (!pill || state.isCapturing) return;
+        apply(pill.dataset.value);
+        syncTimerPills();
+        saveSettings();
+      });
+    };
+    bindTimerPills(el.shutterTimerPills, (value) => {
+      state.countdownSeconds = Number(value);
+    });
+    bindTimerPills(el.shotPausePills, (value) => {
+      state.shotPause = value;
+    });
+    syncTimerPills();
+
     el.btnNewSession.addEventListener("click", () => wipeBoothAndReset(false));
     document.getElementById("btn-done-wipe").addEventListener("click", () => wipeBoothAndReset(true));
 
@@ -1907,13 +2015,6 @@
       renderProofWall();
     });
 
-    el.settingCountdown.addEventListener("change", () => {
-      const val = Math.max(1, Math.min(10, Number(el.settingCountdown.value) || 3));
-      state.countdownSeconds = val;
-      el.settingCountdown.value = String(val);
-      saveSettings();
-    });
-
     el.settingCamera.addEventListener("change", () => {
       state.cameraId = el.settingCamera.value;
       if (state.sourceMode === "camera") startRealCamera();
@@ -1963,7 +2064,11 @@
     document.getElementById("btn-reset-settings").addEventListener("click", () => {
       state.eventName = "Party Time";
       state.eventSub = formatToday();
-      state.countdownSeconds = 3;
+      if (!state.isCapturing) {
+        state.countdownSeconds = 3;
+        state.shotPause = "short";
+        syncTimerPills();
+      }
       state.mirror = true;
       state.flash = true;
       state.hostAutosave = false;
@@ -2005,7 +2110,9 @@
       }
 
       if (e.key === "Escape") {
-        document.querySelectorAll(".modal-backdrop:not([hidden])").forEach((m) => closeModal(m));
+        const openModals = document.querySelectorAll(".modal-backdrop:not([hidden])");
+        if (openModals.length) openModals.forEach((m) => closeModal(m));
+        else cancelCapture();
         return;
       }
 
@@ -2018,7 +2125,7 @@
         // Space opens and closes a focused section instead of taking photos
         if (tag === "SUMMARY") return;
         e.preventDefault();
-        if (!isDarkroomOpen()) {
+        if (!isDarkroomOpen() && !state.isCapturing) {
           AudioFX.playLever();
           startPhotoSession(false);
         }

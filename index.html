@@ -340,6 +340,28 @@
           <div class="contact-strip" id="filmstrip-frames"></div>
           </div>
 
+          <!-- Shutter timing, locked while photos are being taken -->
+          <div class="timer-bar">
+            <div class="timer-group">
+              <span class="timer-label" id="shutter-timer-label">Shutter Timer</span>
+              <div class="timer-pills" id="shutter-timer-pills" role="group" aria-labelledby="shutter-timer-label">
+                <button type="button" class="timer-pill" data-value="0">0s (Instant)</button>
+                <button type="button" class="timer-pill" data-value="2">2s</button>
+                <button type="button" class="timer-pill" data-value="3">3s</button>
+                <button type="button" class="timer-pill" data-value="5">5s</button>
+                <button type="button" class="timer-pill" data-value="10">10s</button>
+              </div>
+            </div>
+            <div class="timer-group">
+              <span class="timer-label" id="shot-pause-label">Pause between shots</span>
+              <div class="timer-pills" id="shot-pause-pills" role="group" aria-labelledby="shot-pause-label">
+                <button type="button" class="timer-pill" data-value="short">Short (1s)</button>
+                <button type="button" class="timer-pill" data-value="normal">Normal (2s)</button>
+                <button type="button" class="timer-pill" data-value="timer">Same as timer</button>
+              </div>
+            </div>
+          </div>
+
           <!-- Mechanical Shutter Release Dock -->
           <div class="shutter-dock">
             <div class="dock-left">
@@ -368,10 +390,13 @@
             </div>
 
             <div class="dock-right">
-              <button type="button" class="micro-btn" id="btn-instant-snap" title="Take 1 instant frame immediately">
-                One quick shot
+              <button type="button" class="micro-btn" id="btn-instant-snap" title="Take 1 photo using the shutter timer">
+                Single shot
               </button>
-              <span class="shortcut-hint"><kbd>Space</kbd> starts the countdown</span>
+              <button type="button" class="micro-btn" id="btn-cancel-capture" title="Stop taking photos (Esc)" hidden>
+                Cancel
+              </button>
+              <span class="shortcut-hint"><kbd>Space</kbd> takes photos</span>
             </div>
           </div>
         </div>
@@ -493,17 +518,11 @@
           <input type="text" id="setting-event-sub" maxlength="42" placeholder="Nov 28, 2026" />
         </div>
 
-        <div class="form-grid-2">
-          <div class="form-row">
-            <label for="setting-countdown">Countdown (seconds)</label>
-            <input type="number" id="setting-countdown" min="1" max="10" value="3" />
-          </div>
-          <div class="form-row">
-            <label for="setting-camera">Camera Input</label>
-            <select id="setting-camera">
-              <option value="default">Default Webcam</option>
-            </select>
-          </div>
+        <div class="form-row">
+          <label for="setting-camera">Camera Input</label>
+          <select id="setting-camera">
+            <option value="default">Default Webcam</option>
+          </select>
         </div>
 
         <div class="custom-colors-panel">
