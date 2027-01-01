@@ -1,123 +1,63 @@
 /* ==========================================================================
    PrismBooth
 
-   The middle of the page is a photo booth: a painted cabinet, a lit sign and
-   a curtain that parts when a camera starts. Each world repaints the cabinet
-   and curtain. Everything around the booth stays plain.
+   A quiet, neutral studio: flat surfaces, hairline borders and charcoal for
+   anything active or primary. The camera preview, strip templates and prints
+   are the only colorful things on the page.
    ========================================================================== */
 
 :root {
-  --bg-page: #e4e9f7;
+  --bg-page: #f4f4f5;
   --page-ink: var(--ink);
   --surface: #ffffff;
-  --surface-alt: #edf0f9;
-  --ink: #10162f;
-  --ink-muted: #545c7a;
-  --line: #c3cbe2;
+  --surface-alt: #f4f4f5;
+  --booth: #fafafa;
+  --ink: #18181b;
+  --ink-muted: #52525b;
+  --line: #e4e4e7;
 
-  --booth: #2046ff;
-  --booth-ink: #ffffff;
-  --curtain: #ff4d1c;
-  --curtain-ink: #10162f;
-  --shutter: #ffc928;
+  /* Marks the selected tab, template and film. Only Custom Studio changes it. */
+  --accent: var(--ink);
 
-  --accent: #ff4d1c;
-  --accent-ink: #10162f;
+  --ready: #7fb091;
+  --busy: #c26d6a;
 
   --font-sans: "Instrument Sans", system-ui, sans-serif;
-  --font-display: "Bowlby One", "Arial Black", sans-serif;
 }
 
+/* Light themes differ only by a faint page tint */
+
 html[data-world="risograph"] {
-  --bg-page: #ffe9ec;
-  --surface: #fffdfb;
-  --surface-alt: #fff0ec;
-  --ink: #22162b;
-  --ink-muted: #74506d;
-  --line: #efc3cd;
-  --booth: #ff5c8a;
-  --booth-ink: #22162b;
-  --curtain: #ffd84a;
-  --curtain-ink: #22162b;
-  --shutter: #2f55ff;
-  --accent: #ff5c8a;
-  --accent-ink: #22162b;
+  --bg-page: #f6f3f3;
 }
 
 html[data-world="purikura"] {
-  --bg-page: #fbe6f5;
-  --surface: #fffafd;
-  --surface-alt: #fdeef8;
-  --ink: #3b0f40;
-  --ink-muted: #82487f;
-  --line: #ecc0df;
-  --booth: #ff9bd2;
-  --booth-ink: #3b0f40;
-  --curtain: #8fe0f7;
-  --curtain-ink: #3b0f40;
-  --shutter: #ffffff;
-  --accent: #cb2380;
-  --accent-ink: #ffffff;
-}
-
-html[data-world="cyber"] {
-  --bg-page: #08100e;
-  --surface: #101b18;
-  --surface-alt: #1a2a25;
-  --ink: #dcffe9;
-  --ink-muted: #8ab5a3;
-  --line: #2d4a40;
-  --booth: #17382c;
-  --booth-ink: #c9ffe0;
-  --curtain: #0c5a39;
-  --curtain-ink: #ffffff;
-  --shutter: #27e87a;
-  --accent: #27e87a;
-  --accent-ink: #07140d;
-}
-
-html[data-world="noir"] {
-  --bg-page: #151113;
-  --surface: #211b1e;
-  --surface-alt: #30272b;
-  --ink: #f5eeee;
-  --ink-muted: #b3a4a8;
-  --line: #4d4045;
-  --booth: #3d0e16;
-  --booth-ink: #f8e8e5;
-  --curtain: #ad1f2d;
-  --curtain-ink: #ffffff;
-  --shutter: #f5eeee;
-  --accent: #cf2836;
-  --accent-ink: #ffffff;
+  --bg-page: #f5f3f6;
 }
 
 html[data-world="matcha"] {
-  --bg-page: #dfe9d8;
-  --surface: #fbfcf9;
-  --surface-alt: #ecf2e7;
-  --ink: #1c2c1f;
-  --ink-muted: #4d6451;
-  --line: #bccdb6;
-  --booth: #2f5135;
-  --booth-ink: #f2f7ef;
-  --curtain: #a9c48a;
-  --curtain-ink: #1c2c1f;
-  --shutter: #e8c15a;
-  --accent: #2f5135;
-  --accent-ink: #ffffff;
+  --bg-page: #f2f4f1;
+}
+
+html[data-world="cyber"],
+html[data-world="noir"] {
+  --bg-page: #09090b;
+  --surface: #111113;
+  --surface-alt: #1c1c1f;
+  --booth: #111113;
+  --ink: #f4f4f5;
+  --ink-muted: #a1a1aa;
+  --line: #27272a;
+}
+
+html[data-world="noir"] {
+  --bg-page: #0c0a0a;
 }
 
 html[data-world="custom"] {
   --bg-page: var(--custom-backdrop, #eef1ff);
-  --page-ink: var(--custom-backdrop-ink, #10162f);
-  --booth: #1d2036;
-  --booth-ink: #ffffff;
-  --curtain: var(--custom-accent, #ff4d1c);
-  --curtain-ink: var(--custom-accent-ink, #10162f);
-  --shutter: var(--custom-accent, #ff4d1c);
-  --accent: var(--custom-accent, #ff4d1c);
-  --accent-ink: var(--custom-accent-ink, #10162f);
+  --page-ink: var(--custom-backdrop-ink, #18181b);
+  --accent: var(--custom-accent, #18181b);
 }
 
 /* ==========================================================================
@@ -143,9 +83,7 @@ html[data-world="noir"] {
 }
 
 body {
-  background:
-    radial-gradient(color-mix(in srgb, var(--page-ink) 13%, transparent) 1px, transparent 1.5px) 0 0 / 22px 22px,
-    var(--bg-page);
+  background: var(--bg-page);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 0.875rem;
@@ -203,20 +141,12 @@ input[type="color"]::-webkit-color-swatch {
 }
 
 :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
 .studio-footer :focus-visible {
   outline-color: var(--page-ink);
-}
-
-.camera-chassis :focus-visible {
-  outline-color: var(--booth-ink);
-}
-
-.camera-fallback :focus-visible {
-  outline-color: var(--curtain-ink);
 }
 
 /* File inputs are hidden, so their labels carry the control */
@@ -261,7 +191,7 @@ kbd {
   pointer-events: none;
   display: grid;
   place-items: center;
-  background: var(--booth);
+  background: var(--bg-page);
   clip-path: circle(0% at 50% 50%);
   transition: clip-path 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -271,9 +201,10 @@ kbd {
 }
 
 .iris-ring {
-  color: var(--booth-ink);
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 6vw, 4rem);
+  color: var(--page-ink);
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 /* ==========================================================================
@@ -310,8 +241,9 @@ kbd {
   gap: 10px;
   text-decoration: none;
   color: inherit;
-  font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 
@@ -381,9 +313,10 @@ kbd {
 }
 
 .world-swatch {
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
+  filter: saturate(0.55);
 }
 
 .header-tools {
@@ -460,7 +393,7 @@ kbd {
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--ink-muted);
-  border-bottom: 3px solid transparent;
+  border-bottom: 2px solid transparent;
   margin-bottom: -1px;
 }
 
@@ -568,7 +501,7 @@ kbd {
   display: block;
   width: auto;
   height: 138px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 .tpl-tab:hover {
@@ -578,7 +511,7 @@ kbd {
 .tpl-tab.is-active {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .tpl-tab:focus-visible {
@@ -694,8 +627,8 @@ kbd {
 }
 
 .sticker-toggle-chip[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--ink) 35%, var(--line));
+  background: var(--surface-alt);
   filter: none;
   opacity: 1;
 }
@@ -764,12 +697,12 @@ kbd {
 }
 
 .film-chip.is-active canvas {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .film-chip.is-active {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .optics-toggles,
@@ -882,9 +815,10 @@ kbd {
 
 .camera-chassis {
   background: var(--booth);
-  color: var(--booth-ink);
-  border-radius: 32px 32px 10px 10px;
-  padding: 18px 20px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 20px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .chassis-bar {
@@ -892,19 +826,17 @@ kbd {
   grid-template-columns: 1fr minmax(0, auto) 1fr;
   align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
-/* Backlit event name, like the sign on top of a real booth */
+/* Event name */
 .booth-sign {
-  padding: 7px 22px 8px;
-  border-radius: 8px;
-  background: #fffbe9;
-  color: #17131f;
-  box-shadow: 0 0 28px rgba(255, 244, 196, 0.55);
-  font-family: var(--font-display);
-  font-size: clamp(1.05rem, 2.1vw, 1.6rem);
-  line-height: 1.2;
+  padding: 4px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-alt);
+  font-size: 0.82rem;
+  font-weight: 500;
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -913,21 +845,22 @@ kbd {
   display: flex;
   align-items: center;
   gap: 8px;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
   font-weight: 500;
 }
 
 .rec-led {
-  width: 10px;
-  height: 10px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #2ce66f;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25);
+  background: var(--ready);
   flex-shrink: 0;
 }
 
 .rec-led.is-busy {
-  background: #ff3044;
-  animation: blink-led 0.5s infinite alternate;
+  background: var(--busy);
+  animation: blink-led 0.9s infinite alternate;
 }
 
 @keyframes blink-led {
@@ -937,34 +870,27 @@ kbd {
 .micro-btn {
   min-height: 34px;
   padding: 5px 12px;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--surface-alt);
   color: var(--ink);
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 500;
+  transition: background-color 0.15s, color 0.15s;
 }
 
 .micro-btn:hover {
-  background: color-mix(in srgb, var(--ink) 12%, var(--surface));
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
 .micro-btn[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
 }
 
 .micro-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.camera-chassis .micro-btn {
-  background: color-mix(in srgb, var(--booth-ink) 14%, transparent);
-  color: var(--booth-ink);
-}
-
-.camera-chassis .micro-btn:hover {
-  background: color-mix(in srgb, var(--booth-ink) 24%, transparent);
 }
 
 #btn-mirror {
@@ -985,6 +911,12 @@ kbd {
   border-radius: 8px;
   overflow: hidden;
   background: #0d0d12;
+}
+
+/* No dark backing behind the light start screen, or it shows at the corners */
+.optical-screen:has(.camera-fallback:not([hidden])) {
+  background: var(--surface-alt);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 #camera-video,
@@ -1080,11 +1012,12 @@ kbd {
   align-items: center;
   justify-content: center;
   color: #ffffff;
-  text-shadow: 0 3px 24px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
 }
 
 .countdown-num {
-  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.04em;
   font-size: clamp(7rem, 20vw, 15rem);
   line-height: 1;
   display: block;
@@ -1122,19 +1055,18 @@ kbd {
   text-shadow: none;
 }
 
-/* Curtain: closed until a camera or photos are chosen, then it parts */
+/* Start screen: two flat panels that part once a camera or photos are chosen */
 
 .camera-fallback {
   position: absolute;
   inset: 0;
   z-index: 9;
-  color: var(--curtain-ink);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 20px 20px 11%;
+  padding: 20px;
   gap: 12px;
 }
 
@@ -1157,32 +1089,15 @@ kbd {
 .camera-fallback > .curtain {
   position: absolute;
   inset: 0;
-  /* The booth interior shows under the short hem */
-  background: linear-gradient(transparent 80%, #0d0d12 80%);
-}
-
-.camera-fallback[hidden] > .curtain {
-  background: none;
 }
 
 .curtain span {
   position: absolute;
   top: 0;
-  bottom: 9%;
+  bottom: 0;
   width: 50.2%;
-  background:
-    linear-gradient(rgba(0, 0, 0, 0.28), transparent 9%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.2) 0,
-      rgba(0, 0, 0, 0.03) 14px,
-      rgba(255, 255, 255, 0.12) 26px,
-      rgba(0, 0, 0, 0.03) 38px,
-      rgba(0, 0, 0, 0.2) 48px
-    ),
-    var(--curtain);
-  border-bottom: 5px solid rgba(0, 0, 0, 0.22);
-  transition: transform 0.95s cubic-bezier(0.6, 0, 0.2, 1);
+  background: var(--surface-alt);
+  transition: transform 0.7s cubic-bezier(0.6, 0, 0.2, 1);
 }
 
 .curtain span:first-child {
@@ -1195,25 +1110,23 @@ kbd {
   transform-origin: right;
 }
 
-/* Gathers to each side rather than sliding away flat */
 .camera-fallback[hidden] .curtain span {
   transform: scaleX(0);
 }
 
 .fallback-title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 5.2vw, 4.4rem);
-  font-weight: 400;
-  line-height: 1;
+  font-size: clamp(1.6rem, 3vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
 .fallback-copy {
   margin: 0;
-  max-width: 36ch;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.4;
+  max-width: 38ch;
+  color: var(--ink-muted);
+  font-size: 0.95rem;
 }
 
 .fallback-actions {
@@ -1222,17 +1135,6 @@ kbd {
   justify-content: center;
   gap: 8px;
   margin-top: 6px;
-}
-
-.camera-fallback .shutter-pill-btn {
-  background: var(--curtain-ink);
-  color: var(--curtain);
-}
-
-.camera-fallback .outline-pill-btn {
-  background: var(--curtain);
-  color: var(--curtain-ink);
-  box-shadow: inset 0 0 0 2px var(--curtain-ink);
 }
 
 /* Shots taken so far */
@@ -1246,21 +1148,24 @@ kbd {
   position: relative;
   aspect-ratio: 4 / 3;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--booth-ink) 14%, transparent);
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  color: var(--ink-muted);
   overflow: hidden;
   display: grid;
   place-items: center;
-  font-size: 1.1rem;
-  font-weight: 600;
+  font-size: 0.95rem;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .film-slot:hover {
-  background: color-mix(in srgb, var(--booth-ink) 24%, transparent);
+  border-color: var(--ink-muted);
+  color: var(--ink);
 }
 
 .film-slot.is-drop-hover {
-  box-shadow: inset 0 0 0 3px var(--booth-ink);
+  border: 1px dashed var(--ink);
 }
 
 .film-slot img {
@@ -1302,7 +1207,8 @@ kbd {
 
 .timer-label {
   font-size: 0.82rem;
-  font-weight: 600;
+  color: var(--ink-muted);
+  font-weight: 500;
 }
 
 .timer-pills {
@@ -1310,7 +1216,8 @@ kbd {
   gap: 2px;
   padding: 3px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--booth-ink) 14%, transparent);
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
 }
 
 .timer-pill {
@@ -1320,18 +1227,18 @@ kbd {
   padding: 0 11px;
   border-radius: 999px;
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .timer-pill:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--booth-ink) 18%, transparent);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .timer-pill.is-active,
 .timer-pill.is-active:hover:not(:disabled) {
-  background: var(--booth-ink);
-  color: var(--booth);
+  background: var(--ink);
+  color: var(--surface);
 }
 
 .timer-pill:disabled {
@@ -1362,19 +1269,42 @@ kbd {
   justify-content: flex-end;
 }
 
-.micro-link {
-  color: inherit;
+.micro-link,
+#btn-instant-snap {
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
   font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  transition: color 0.15s;
+}
+
+.micro-link {
+  display: inline-flex;
+  align-items: center;
+}
+
+.micro-link:hover,
+#btn-instant-snap:hover {
+  color: var(--ink);
+}
+
+.shortcut-hint {
+  color: var(--ink-muted);
+}
+
+.shortcut-hint kbd {
+  border-color: var(--line);
+  background: var(--surface-alt);
 }
 
 .auto-wipe-badge {
   padding: 3px 9px;
   border-radius: 6px;
-  background: rgba(0, 0, 0, 0.35);
-  color: #ffffff;
-  font-weight: 600;
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1387,33 +1317,34 @@ kbd {
 }
 
 .shutter-ring {
-  width: 76px;
-  height: 76px;
+  width: 70px;
+  height: 70px;
+  border: 2px solid color-mix(in srgb, var(--ink) 28%, transparent);
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.32);
   display: grid;
   place-items: center;
+  transition: border-color 0.15s;
 }
 
-/* A thick button that travels down when pressed */
 .shutter-core {
-  width: 58px;
-  height: 54px;
-  margin-bottom: 6px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  background: var(--shutter);
-  box-shadow: 0 6px 0 color-mix(in srgb, var(--shutter) 62%, #000000);
-  transition: transform 0.08s, box-shadow 0.08s;
+  background: var(--ink);
+  transition: transform 0.12s, background-color 0.15s, opacity 0.15s;
 }
 
 .hardware-shutter:hover .shutter-core {
-  background: color-mix(in srgb, var(--shutter) 86%, #ffffff);
+  background: color-mix(in srgb, var(--ink) 82%, var(--booth));
 }
 
-.hardware-shutter:active .shutter-core,
+.hardware-shutter:active .shutter-core {
+  transform: scale(0.93);
+}
+
 .hardware-shutter:disabled .shutter-core {
-  transform: translateY(5px);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--shutter) 62%, #000000);
+  transform: scale(0.93);
+  opacity: 0.35;
 }
 
 .hardware-shutter:disabled {
@@ -1421,8 +1352,8 @@ kbd {
 }
 
 .shutter-text {
-  font-size: 0.95rem;
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 /* ==========================================================================
@@ -1446,29 +1377,19 @@ kbd {
 
 .module-title {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 600;
   line-height: 1.3;
 }
 
-/* The dark bar is the slot the print drops out of */
 .proof-stage {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 12px 16px;
+  padding: 16px 12px;
   border-radius: 8px;
   background: var(--surface-alt);
   overflow: hidden;
-}
-
-.proof-stage::before {
-  content: "";
-  position: relative;
-  z-index: 1;
-  width: calc(100% + 24px);
-  height: 12px;
-  background: #0d0d12;
 }
 
 .proof-canvas {
@@ -1478,7 +1399,7 @@ kbd {
   width: auto;
   height: auto;
   object-fit: contain;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
   touch-action: none;
 }
 
@@ -1544,8 +1465,8 @@ kbd {
 }
 
 .sticker-btn.is-selected {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--surface-alt);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 
 .export-stack {
@@ -1573,18 +1494,20 @@ kbd {
   min-height: 42px;
   padding: 8px 18px;
   border-radius: 8px;
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 600;
   text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
 }
 
 .shutter-pill-btn {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--ink);
+  color: var(--surface);
 }
 
 .outline-pill-btn {
-  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -1594,9 +1517,12 @@ kbd {
   text-underline-offset: 3px;
 }
 
-.shutter-pill-btn:hover,
+.shutter-pill-btn:hover {
+  background: color-mix(in srgb, var(--ink) 84%, var(--surface));
+}
+
 .outline-pill-btn:hover {
-  filter: brightness(0.94);
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface));
 }
 
 .full-w {
@@ -1642,7 +1568,7 @@ kbd {
   position: fixed;
   inset: 0;
   z-index: 160;
-  background: rgba(10, 10, 18, 0.66);
+  background: rgba(9, 9, 11, 0.5);
   display: grid;
   place-items: center;
   padding: 18px;
@@ -1654,6 +1580,7 @@ kbd {
   overflow-y: auto;
   background: var(--surface);
   color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: 24px;
 }
@@ -1668,9 +1595,8 @@ kbd {
 
 .modal-title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 400;
+  font-size: 1.15rem;
+  font-weight: 600;
   line-height: 1.2;
 }
 
@@ -1895,7 +1821,6 @@ kbd {
 
   .camera-chassis {
     padding: 14px 12px;
-    border-radius: 24px 24px 10px 10px;
   }
 
   .chassis-bar {
@@ -1921,13 +1846,13 @@ kbd {
     width: 25%;
   }
 
-  /* Taller so the curtain has room for its text and buttons */
+  /* Taller so the start screen has room for its text and buttons */
   .optical-screen:has(.camera-fallback:not([hidden])) {
     aspect-ratio: 1 / 1;
   }
 
   .fallback-title {
-    font-size: 2.2rem;
+    font-size: 1.6rem;
   }
 
   .fallback-copy {

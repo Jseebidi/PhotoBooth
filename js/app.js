@@ -304,7 +304,6 @@
     root.style.setProperty("--custom-backdrop", state.customPalette.backdrop);
     root.style.setProperty("--custom-accent", state.customPalette.accent);
     root.style.setProperty("--custom-backdrop-ink", readableInk(state.customPalette.backdrop));
-    root.style.setProperty("--custom-accent-ink", readableInk(state.customPalette.accent));
   }
 
   function selectWorld(worldId, applyDefaults = true) {
